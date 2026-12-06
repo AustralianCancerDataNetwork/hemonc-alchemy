@@ -30,7 +30,12 @@ classifiers = [
 ]
 
 dependencies = [
-  "sqlalchemy>=2.0.45",
+  # <2.0.59: SQLAlchemy 2.0.59 (2026-12-04) rejects the __[SCHEMA_...] placeholder
+  # that duckdb-sqlalchemy renders inside DEFAULT nextval(...) for autoincrement
+  # keys under schema_translate_map, so DuckDB bootstrap fails (oa-configurator's
+  # schema_registry and our own tables, e.g. authors). Lift once duckdb-sqlalchemy
+  # quotes the sequence name without render_literal_value.
+  "sqlalchemy>=2.0.45,<2.0.59",
   "pandas>=2.0",
   "oa-configurator>=2.1.0,<3.0.0",
   "orm-loader>=3.0.0,<4.0.0",
