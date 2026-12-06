@@ -1154,7 +1154,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rich", specifier = ">=13.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
-    { name = "sqlalchemy", specifier = ">=2.0.45" },
+    { name = "sqlalchemy", specifier = ">=2.0.45,<2.0.59" },
     { name = "typer", specifier = ">=0.12" },
 ]
 provides-extras = ["author", "dev", "duckdb", "exploration", "omop", "postgres"]
