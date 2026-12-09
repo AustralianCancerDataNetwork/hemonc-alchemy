@@ -980,6 +980,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1573,7 +1601,7 @@
 <span class="n">supportive</span> <span class="o">=</span> <span class="n">is_supportive_regimen</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">ancestry</span><span class="o">=</span><span class="n">index</span><span class="p">)</span>
 <span class="n">blocks</span> <span class="o">=</span> <span class="n">cycle_block_templates</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">ancestry</span><span class="o">=</span><span class="n">index</span><span class="p">)</span>
 </code></pre></div>
-<p>Omit <code>omop_session</code> when the source session can also access the vocabulary tables. Classifiers can infer the session from attached source objects; supplying an index also supports detached objects and separate databases.</p>
+<p>Omit <code>omop_session</code> when the source session can also access the vocabulary tables. The classifiers need the index: without one they return None, which means unresolved. The index also works for detached objects and separate databases.</p>
 <h3 id="interpret-the-classification">Interpret the classification<a class="headerlink" href="#interpret-the-classification" title="Permanent link">&para;</a></h3>
 <p>The predicates and <code>CycleTemplate.endocrine_regimen</code> / <code>supportive_regimen</code> flags have three possible results:</p>
 <table>

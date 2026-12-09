@@ -952,6 +952,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1548,17 +1576,17 @@
 </thead>
 <tbody>
 <tr>
-<td>Blank or <code>FALSE</code></td>
-<td><code>False</code></td>
+<td><code>TRUE</code></td>
+<td><code>True</code></td>
 </tr>
 <tr>
-<td><code>TRUE</code>, a date, or any other nonempty marker</td>
-<td><code>True</code></td>
+<td>Blank, <code>FALSE</code>, a date, or any other marker</td>
+<td><code>False</code></td>
 </tr>
 </tbody>
 </table>
 <p>Case and surrounding whitespace are ignored when setting the flag. The original marker is available unchanged in <code>raw["withdrawn"]</code>.</p>
-<p>Date markers occur on both withdrawal notices and marked authorisation rows. The flag excludes marked records conservatively; a false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.</p>
+<p>A date marker points at an earlier indication, so it does not set the flag; check <code>raw["withdrawn"]</code> to find those rows. A false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.</p>
 <p>Regulatory catalogue associations include historical records, without filtering on this flag. Use the resolver flag when excluding marked indication records from your own results.</p>
 
 
