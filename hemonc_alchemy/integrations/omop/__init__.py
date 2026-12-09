@@ -2,6 +2,7 @@
 
 from .ancestry import main_class_ancestry
 from .binding import OmopAvailability, OmopBinding, load_omop_binding, omop_available
+from .cards import OmopStandardiser, parse_vocabulary_date
 from .component_role import attach_component_roles, regimen_component_roles
 from .diagnostics import (
     BiomarkerMappingDiagnostic,
@@ -36,6 +37,7 @@ from .queries import (
     regimen_to_hemonc,
     rxnorm_ingredient_to_drug,
     snomed_to_condition,
+    synthetic_regimen_parents,
 )
 from .schema import (
     OmopUnavailableError,
@@ -53,6 +55,7 @@ __all__ = [
     "OmopAvailability",
     "OmopBinding",
     "OmopConceptReference",
+    "OmopStandardiser",
     "OmopUnavailableError",
     "StandardConceptMapping",
     "SuspiciousMappingDiagnostic",
@@ -73,6 +76,7 @@ __all__ = [
     "map_to_standard",
     "omop_availability",
     "omop_available",
+    "parse_vocabulary_date",
     "public_hemonc_cuis",
     "regimen_component_roles",
     "regimen_modalities",
@@ -83,5 +87,6 @@ __all__ = [
     "schema_aware_bind",
     "snomed_to_condition",
     "suspicious_condition_mappings",
+    "synthetic_regimen_parents",
     "vocabulary_versions",
 ]

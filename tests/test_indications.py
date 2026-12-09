@@ -423,7 +423,7 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
 
     assert len(calls) == 9
     assert indication.regimen_cuis == (77,)
-    assert indication.withdrawn and indication.raw["withdrawn"] == "2025-01-01"
+    assert not indication.withdrawn and indication.raw["withdrawn"] == "2025-01-01"
     biomarkers = [
         item for item in indication.criteria if isinstance(item, BiomarkerCriterion)
     ]
@@ -506,21 +506,21 @@ def test_distributions_contain_source_indications_without_proposal_data(tmp_path
     [
         ("TRUE", True),
         (" true ", True),
-        ("2001-07-06", True),
+        ("2001-07-06", False),
         ("FALSE", False),
         (" false ", False),
         ("", False),
         ("  ", False),
-        ("Unclassified marker", True),
+        ("Unclassified marker", False),
     ],
 )
-def test_withdrawal_flag_conservatively_excludes_non_false_markers(raw, expected):
-    from hemonc_alchemy.toolkit.core.indications.resolver import _withdrawn
+def test_withdrawal_flag_counts_only_explicit_true(raw, expected):
+    from hemonc_alchemy.toolkit.core.indications.resolver import is_withdrawn
 
-    assert _withdrawn(raw) is expected
+    assert is_withdrawn(raw) is expected
 
 
-def test_alemtuzumab_authorisation_and_withdrawal_notice_stay_excluded(monkeypatch):
+def test_alemtuzumab_date_marker_is_not_withdrawn_but_stays_in_raw(monkeypatch):
     from hemonc_alchemy.toolkit.core.indications import resolver
 
     original_raw = {
@@ -550,6 +550,6 @@ def test_alemtuzumab_authorisation_and_withdrawal_notice_stay_excluded(monkeypat
     )
 
     resolved = resolver.resolve_indications(None, normalisers=())
-    assert [item.withdrawn for item in resolved] == [True, True]
+    assert [item.withdrawn for item in resolved] == [True, False]
     assert resolved[0].raw == original_raw
-    assert resolved[1].raw == notice_raw
+    assert resolved[1].raw["withdrawn"] == "2001-07-06"

@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from hemonc_alchemy.config import create_default_hemonc_engine
 from hemonc_alchemy.integrations.omop import load_omop_binding
+from hemonc_alchemy.integrations.omop.condition_hierarchy import is_conjunction
 from hemonc_alchemy.integrations.omop.schema import schema_aware_bind
 from hemonc_alchemy.integrations.omop.standardise import (
     StandardisedCode,
@@ -17,7 +18,6 @@ from hemonc_alchemy.toolkit.core.condition_targets import (
     ConditionMapping,
     accepted_codes,
     broader_codes,
-    is_conjunction,
 )
 
 

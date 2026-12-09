@@ -1,14 +1,34 @@
 """Resolve filtered indication records through registered normalisers."""
 
+from enum import StrEnum
+
 from ..catalogue.specs import DEFAULT_INDICATION_SPEC, IndicationSpec
 from .loader import load_indication_sources
 from .model import ResolvedIndication
 from .normalisers import Normaliser, default_normalisers
 
 
-def _withdrawn(value: str) -> bool:
-    """Conservatively exclude marked rows without inferring an event direction."""
-    return value.strip().casefold() not in {"", "false"}
+class WithdrawnMarker(StrEnum):
+    """What a source withdrawn field holds, compared case-insensitively."""
+
+    BLANK = ""
+    TRUE = "true"
+    FALSE = "false"
+    OTHER = "other"
+
+
+def withdrawn_marker(value: str | None) -> WithdrawnMarker:
+    """Classify a withdrawn field; dates and any other text are OTHER."""
+    folded = (value or "").strip().casefold()
+    try:
+        return WithdrawnMarker(folded)
+    except ValueError:
+        return WithdrawnMarker.OTHER
+
+
+def is_withdrawn(value: str | None) -> bool:
+    """Only an explicit TRUE counts; date markers stay in `raw` for the caller."""
+    return withdrawn_marker(value) == WithdrawnMarker.TRUE
 
 
 def resolve_indications(
@@ -35,10 +55,13 @@ def resolve_indications(
                 source.component,
                 source.regimen_cuis,
                 source.regulator,
-                _withdrawn(source.withdrawn_raw),
+                is_withdrawn(source.withdrawn_raw),
                 criteria,
                 source.raw,
                 source.regimen_links,
             )
         )
     return tuple(result)
+
+
+__all__ = ["WithdrawnMarker", "is_withdrawn", "resolve_indications", "withdrawn_marker"]

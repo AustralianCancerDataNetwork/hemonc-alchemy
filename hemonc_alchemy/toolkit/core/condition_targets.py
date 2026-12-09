@@ -1,4 +1,4 @@
-"""HemOnc condition -> standard SNOMED targets from source mappings and the official OMOP vocabulary."""
+"""HemOnc condition rows and their source SNOMED mappings."""
 
 from __future__ import annotations
 
@@ -8,11 +8,8 @@ from dataclasses import dataclass
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.orm import aliased
 
 from ...caching import cached_per_engine
-from ...integrations.omop.binding import load_omop_binding, omop_available
-from ...integrations.omop.standardise import StandardisedCode, standardise_codes
 from ...model import Conditions
 
 
@@ -65,11 +62,6 @@ def broader_codes(
     }
 
 
-def is_conjunction(code: StandardisedCode) -> bool:
-    """Whether a code's standard form needs several parts at once (a value leg or more than one condition)."""
-    return code.has_value_leg or len(code.condition_leg) > 1
-
-
 @cached_per_engine
 def raw_condition_mappings(session: Any) -> dict[int, ConditionMapping]:
     """HemOnc's conditions table as loaded, before patches."""
@@ -110,47 +102,6 @@ def condition_names(session: Any) -> dict[int, str]:
     }
 
 
-@cached_per_engine
-def condition_parents(session: Any) -> dict[int, tuple[int, ...]]:
-    """Each HemOnc condition's direct `Is a` parents, from the OMOP vocabulary."""
-    binding = load_omop_binding()
-    if binding is None or not omop_available(session):
-        return {}
-    child = aliased(binding.concept, name="child")
-    parent = aliased(binding.concept, name="parent")
-    relation = binding.concept_relationship
-    rows = session.execute(
-        sa.select(child.concept_code, parent.concept_code)
-        .select_from(
-            sa.inspect(child)
-            .selectable.join(relation, relation.concept_id_1 == child.concept_id)
-            .join(
-                sa.inspect(parent).selectable,
-                parent.concept_id == relation.concept_id_2,
-            )
-        )
-        .where(
-            child.vocabulary_id == "HemOnc",
-            child.domain_id == "Condition",
-            parent.vocabulary_id == "HemOnc",
-            parent.domain_id == "Condition",
-            relation.relationship_id == "Is a",
-            relation.is_valid_expr(),
-            child.is_valid_expr(),
-            parent.is_valid_expr(),
-        )
-    ).all()
-    parents: dict[int, set[int]] = defaultdict(set)
-    for child_code, parent_code in rows:
-        if (
-            str(child_code).isdigit()
-            and str(parent_code).isdigit()
-            and child_code != parent_code
-        ):
-            parents[int(child_code)].add(int(parent_code))
-    return {cui: tuple(sorted(found)) for cui, found in parents.items()}
-
-
 def accepted_snomed_codes(
     session: Any, condition_cuis: Iterable[int] | None = None
 ) -> dict[int, tuple[str, ...]]:
@@ -162,27 +113,6 @@ def accepted_snomed_codes(
     return {cui: found for cui, found in codes.items() if cui in wanted}
 
 
-@cached_per_engine
-def resolve_condition_targets(session: Any) -> dict[int, frozenset[int]]:
-    """Accepted single-concept targets as standard condition concept ids; conjunction codes are left out."""
-    codes = accepted_snomed_codes(session)
-    standard = standardise_codes(
-        session, {code for found in codes.values() for code in found}
-    )
-    usable = {
-        code: found for code, found in standard.items() if not is_conjunction(found)
-    }
-    return {
-        cui: frozenset(
-            cid
-            for code in found
-            if code in usable
-            for cid in usable[code].condition_leg
-        )
-        for cui, found in codes.items()
-    }
-
-
 __all__ = [
     "ConditionMapping",
     "accepted_codes",
@@ -190,8 +120,5 @@ __all__ = [
     "broader_codes",
     "condition_mappings",
     "condition_names",
-    "condition_parents",
-    "is_conjunction",
     "raw_condition_mappings",
-    "resolve_condition_targets",
 ]

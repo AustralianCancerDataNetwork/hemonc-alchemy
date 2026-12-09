@@ -78,11 +78,11 @@ The indication resolver sets `ResolvedIndication.withdrawn` from the source mark
 
 | Source marker | `withdrawn` |
 | --- | --- |
-| Blank or `FALSE` | `False` |
-| `TRUE`, a date, or any other nonempty marker | `True` |
+| `TRUE` | `True` |
+| Blank, `FALSE`, a date, or any other marker | `False` |
 
 Case and surrounding whitespace are ignored when setting the flag. The original marker is available unchanged in `raw["withdrawn"]`.
 
-Date markers occur on both withdrawal notices and marked authorisation rows. The flag excludes marked records conservatively; a false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.
+A date marker points at an earlier indication, so it does not set the flag; check `raw["withdrawn"]` to find those rows. A false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.
 
 Regulatory catalogue associations include historical records, without filtering on this flag. Use the resolver flag when excluding marked indication records from your own results.

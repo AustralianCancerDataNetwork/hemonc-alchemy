@@ -62,6 +62,7 @@ class IndicationSpec:
     regulators: tuple[str, ...] = ()
     withdrawn_values: tuple[str, ...] = ()
     q: str = ""
+    indication_ids: tuple[int, ...] | None = None
 
 
 # Frozen values can be shared safely across statement/execution defaults.

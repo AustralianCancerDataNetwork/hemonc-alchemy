@@ -13,30 +13,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-_DEFINING_RELATIONSHIPS = frozenset(
-    {
-        "Cytotoxic chemo of",
-        "Targeted therapy of",
-        "Immunotherapy of",
-        "Local therapy of",
-        "Endocrine tx of",
-        "Antineoplastic of",
-        "Radiotherapy of",
-        "AB-drug cjgt of",
-        "Radioconjugate of",
-        "Pept-drug cjgt of",
-    }
-)
-
-_ADJUNCT_RELATIONSHIPS = frozenset(
-    {
-        "Steroid tx of",
-        "Supportive med of",
-        "Immunosuppressor of",
-        "Growth factor of",
-        "Anticoag tx of",
-    }
-)
+from ....core.roles import ADJUNCT_ROLES, DEFINING_ROLES
 
 
 class ComponentRole(str, Enum):
@@ -61,8 +38,8 @@ def resolve_role(relationship_ids: set[str]) -> ComponentRole:
     """One drug's role, from the set of relationship types HemOnc tagged it with in one regimen."""
     # A regimen can carry both tags for the same drug (e.g. a targeted agent
     # used anti-cancer in most regimens but immunosuppressive in one) -- defining wins.
-    if relationship_ids & _DEFINING_RELATIONSHIPS:
+    if relationship_ids & DEFINING_ROLES:
         return ComponentRole.DEFINING
-    if relationship_ids & _ADJUNCT_RELATIONSHIPS:
+    if relationship_ids & ADJUNCT_ROLES:
         return ComponentRole.ADJUNCT
     return ComponentRole.UNTAGGED

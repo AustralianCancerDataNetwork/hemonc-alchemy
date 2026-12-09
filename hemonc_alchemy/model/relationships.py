@@ -48,6 +48,14 @@ def dedupe_by(items, key_fn):
     return list(seen.values())
 
 
+SUBSTUDY_SEPARATOR = "--"
+
+
+def qualified_study_name():
+    """The ``study--substudy`` token a variant may cite for a substudy."""
+    return Studies.study + SUBSTUDY_SEPARATOR + Studies.substudy
+
+
 def split_pipe_values(value):
     """Split a pipe-delimited free-text field into deduplicated, stripped tokens."""
     if value is None:
@@ -102,7 +110,7 @@ variants_StudyMap.study_objects = relationship(
     # Studies' own study/substudy columns.
     primaryjoin=or_(
         foreign(Studies.study) == variants_StudyMap.study,
-        foreign(Studies.study + "--" + Studies.substudy) == variants_StudyMap.study,
+        foreign(qualified_study_name()) == variants_StudyMap.study,
     ),
     viewonly=True,
     lazy="selectin",
@@ -122,12 +130,23 @@ def join_study_references(statement, study_column):
     """Resolve bare or study--substudy tokens using hashable equality joins."""
     keys = union_all(
         select(Studies.id.label("study_id"), Studies.study.label("study_key")),
-        select(Studies.id, Studies.study + "--" + Studies.substudy).where(
-            Studies.substudy.is_not(None)
-        ),
+        select(Studies.id, qualified_study_name()).where(Studies.substudy.is_not(None)),
     ).subquery("study_keys")
     return statement.join(keys, keys.c.study_key == study_column).join(
         Studies, Studies.id == keys.c.study_id
+    )
+
+
+def study_grain_match(model):
+    """Match a results or refs row to a Studies row by identity, substudy, condition and biomarker."""
+    return and_(
+        or_(
+            model.study_cui == Studies.study_cui,
+            and_(model.study_cui.is_(None), model.study == Studies.study),
+        ),
+        model.substudy_cui.is_not_distinct_from(Studies.substudy_cui),
+        model.condition_cui.is_not_distinct_from(Studies.condition_cui),
+        model.biomarker_finding.is_not_distinct_from(Studies.biomarker_finding),
     )
 
 
@@ -140,23 +159,7 @@ def study_context_predicate(context):
             context_matches,
             delimited_contexts.contains(f"|{context}|", autoescape=True),
         )
-    return exists(
-        select(1).where(
-            or_(
-                StudyResults.study_cui == Studies.study_cui,
-                and_(
-                    StudyResults.study_cui.is_(None),
-                    StudyResults.study == Studies.study,
-                ),
-            ),
-            StudyResults.substudy_cui.is_not_distinct_from(Studies.substudy_cui),
-            StudyResults.condition_cui.is_not_distinct_from(Studies.condition_cui),
-            StudyResults.biomarker_finding.is_not_distinct_from(
-                Studies.biomarker_finding
-            ),
-            context_matches,
-        )
-    )
+    return exists(select(1).where(study_grain_match(StudyResults), context_matches))
 
 
 variants_StudyMap.variant_objects = relationship(
@@ -171,7 +174,7 @@ Studies.variants = relationship(
     secondary=variants_StudyMap.__table__,
     primaryjoin=or_(
         foreign(variants_StudyMap.study) == Studies.study,
-        foreign(variants_StudyMap.study) == Studies.study + "--" + Studies.substudy,
+        foreign(variants_StudyMap.study) == qualified_study_name(),
     ),
     secondaryjoin=foreign(variants_StudyMap.parent_id) == Variants.id,
     viewonly=True,

@@ -13,6 +13,8 @@ from .read_models import (
 from .regimens import get_regimen_detail, list_regimens, regimen_catalogue_statement
 from .specs import CatalogueSpec, IndicationSpec, Pagination
 from .variants import (
+    current_version,
+    current_versions_only,
     get_variant,
     latest_variant_ids,
     list_variants,
@@ -30,6 +32,8 @@ __all__ = [
     "VariantRecord",
     "condition_regimen_association_statement",
     "condition_search_statement",
+    "current_version",
+    "current_versions_only",
     "get_regimen_detail",
     "get_variant",
     "indication_statement",
