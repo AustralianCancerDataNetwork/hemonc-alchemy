@@ -9,9 +9,9 @@ from hemonc_alchemy.integrations.omop import (
     drug_to_rxnorm_ingredient,
     regimen_to_hemonc,
 )
+from hemonc_alchemy.integrations.omop.condition_hierarchy import condition_families
 from hemonc_alchemy.toolkit.core.catalogue.indications import indication_statement
 from hemonc_alchemy.toolkit.core.catalogue.regimens import regimen_catalogue_statement
-from hemonc_alchemy.toolkit.core.condition_families import condition_families
 
 from .parity import digest
 

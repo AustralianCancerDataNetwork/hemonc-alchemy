@@ -22,13 +22,27 @@ def latest_variant_ids():
     ).subquery("ranked_variants")
 
 
+def current_versions_only(statement):
+    """Restrict a statement over Variants to each variant's current version."""
+    ranked = latest_variant_ids()
+    return statement.join(ranked, ranked.c.variant_id == Variants.id).where(
+        ranked.c.version_rank == 1
+    )
+
+
+def current_version(session, variant_cui: int) -> int | None:
+    """The version ranked current for a variant CUI, or None if it is unknown."""
+    return session.scalar(
+        current_versions_only(select(Variants.version)).where(
+            Variants.variant_cui == variant_cui
+        )
+    )
+
+
 def variant_identity_statement(spec: CatalogueSpec):
     statement = select(Variants.id)
     if spec.version_policy == "latest":
-        ranked = latest_variant_ids()
-        statement = statement.join(ranked, ranked.c.variant_id == Variants.id).where(
-            ranked.c.version_rank == 1
-        )
+        statement = current_versions_only(statement)
     if spec.regimen_cuis is not None:
         statement = statement.where(Variants.regimen_cui.in_(spec.regimen_cuis))
     if spec.component_terms:

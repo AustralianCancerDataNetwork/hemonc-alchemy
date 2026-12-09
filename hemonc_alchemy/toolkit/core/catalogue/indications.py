@@ -64,6 +64,8 @@ def indication_statement(spec: IndicationSpec = DEFAULT_INDICATION_SPEC):
             for value in spec.regulators
         )
         statement = statement.where(Indications.regulator.in_(regulators))
+    if spec.indication_ids is not None:
+        statement = statement.where(Indications.id.in_(spec.indication_ids))
     if spec.withdrawn_values:
         statement = statement.where(Indications.withdrawn.in_(spec.withdrawn_values))
     if spec.q:

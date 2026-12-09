@@ -4,6 +4,7 @@ import os
 
 import pytest
 import sqlalchemy as sa
+from cards_seed import cards_session  # noqa: F401  # shared seeded-schema fixture
 from sqlalchemy.orm import Session
 
 

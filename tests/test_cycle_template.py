@@ -3,11 +3,23 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy.orm import object_session
 
-from hemonc_alchemy.toolkit.analytics.treatment.scheduling import (
-    cycle_block_templates,
-    cycle_template,
-)
+from hemonc_alchemy.integrations.omop.ancestry import main_class_ancestry
+from hemonc_alchemy.toolkit.analytics.treatment import scheduling
+
+
+def cycle_template(variant):
+    """The template with ancestry read from the variant's own session."""
+    ancestry = main_class_ancestry(object_session(variant))
+    return scheduling.cycle_template(variant, ancestry=ancestry)
+
+
+def cycle_block_templates(variant):
+    """The block templates with ancestry read from the variant's own session."""
+    ancestry = main_class_ancestry(object_session(variant))
+    return scheduling.cycle_block_templates(variant, ancestry=ancestry)
+
 
 pytestmark = pytest.mark.postgres
 

@@ -21,6 +21,13 @@ from .conditions import (
     condition_cuis_by_names,
     conditions_by_names,
 )
+from .evidence import (
+    RefRecord,
+    RegimenEvidence,
+    StudyRecord,
+    StudyResultRecord,
+    regimen_evidence,
+)
 from .links import (
     condition_variant_objects,
     sig_condition_objects,
@@ -31,15 +38,43 @@ from .links import (
     study_variant_objects,
     variant_condition_objects,
 )
+from .recompute import (
+    RegimenCounts,
+    StoredVariantCounters,
+    VariantCounters,
+    regimen_summaries,
+    stored_variant_counters,
+    variant_counters,
+)
+from .roles import (
+    Modality,
+    RoleRelationship,
+    modalities_from_roles,
+    sact_modality_count,
+)
+from .search import ENTITY_KINDS, EntityHit, search_entities
 from .sigs import SigSelectionSpec, VariantPolicy, find_sigs, sig_search_statement
+from .thresholds import VariantThreshold, variant_thresholds
 
 __all__ = [
     "COMPONENT_SEARCH_COLUMNS",
     "COMPONENT_SEARCH_EXPRESSIONS",
+    "ENTITY_KINDS",
     "ComponentHit",
     "DateParts",
+    "EntityHit",
+    "Modality",
+    "RefRecord",
+    "RegimenCounts",
+    "RegimenEvidence",
+    "RoleRelationship",
     "SigSelectionSpec",
+    "StoredVariantCounters",
+    "StudyRecord",
+    "StudyResultRecord",
+    "VariantCounters",
     "VariantPolicy",
+    "VariantThreshold",
     "coerce_enum_value",
     "component_cui_subquery",
     "component_search_statement",
@@ -48,14 +83,22 @@ __all__ = [
     "condition_variant_objects",
     "conditions_by_names",
     "find_sigs",
+    "modalities_from_roles",
     "parse_source_date",
+    "regimen_evidence",
+    "regimen_summaries",
+    "sact_modality_count",
     "search_components",
+    "search_entities",
     "sig_condition_objects",
     "sig_search_statement",
     "sig_study_objects",
     "sig_study_tokens",
     "sig_variant_context",
+    "stored_variant_counters",
     "study_condition_object",
     "study_variant_objects",
     "variant_condition_objects",
+    "variant_counters",
+    "variant_thresholds",
 ]

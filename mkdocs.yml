@@ -88,6 +88,7 @@ nav:
       - Core queries and links: toolkit/core.md
       - Treatment analytics: toolkit/treatment.md
       - Schedules and administration: toolkit/scheduling.md
+      - Cards: toolkit/cards.md
 
   - Integrations:
       - OMOP: integrations/omop.md

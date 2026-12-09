@@ -11,6 +11,7 @@ The toolkit provides searches, treatment selection and schedule calculations ove
 | Select variants by condition, component or category | [Treatment selection](treatment.md#select-variants) |
 | Classify radiation, systemic or drug-ancestry groups | [Treatment classification](treatment.md) |
 | Read dosing days, build administration frames or calculate timelines | [Scheduling](scheduling.md) |
+| Get one entity as a serialisable card | [Cards](cards.md) |
 
 ## Run a query or build a statement
 

@@ -15,6 +15,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import aliased
 
 from .binding import load_omop_binding
+from .mapping import concept_references
 from .schema import require_omop_available
 
 
@@ -102,21 +103,9 @@ def concept_labels(
 ) -> dict[int, tuple[str, str]]:
     """Each concept's (concept_code, concept_name), for human-readable output."""
 
-    values = tuple(dict.fromkeys(int(value) for value in concept_ids))
-    if not values or not require_omop_available(session):
-        return {}
-    binding = load_omop_binding()
-    if binding is None:
-        return {}
-    concept = binding.concept
-    rows = session.execute(
-        sa.select(concept.concept_id, concept.concept_code, concept.concept_name).where(
-            concept.concept_id.in_(values)
-        )
-    ).all()
     return {
-        int(row.concept_id): (str(row.concept_code), str(row.concept_name))
-        for row in rows
+        concept_id: (reference.concept_code, reference.concept_name)
+        for concept_id, reference in concept_references(session, concept_ids).items()
     }
 
 

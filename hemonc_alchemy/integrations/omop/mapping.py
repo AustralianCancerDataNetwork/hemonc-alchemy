@@ -46,6 +46,12 @@ class StandardConceptMapping:
     relationship_invalid_reason: str | None
 
 
+def numeric_cui(code: object) -> int | None:
+    """A HemOnc concept code as a CUI, or None when it is not all digits."""
+    text = str(code)
+    return int(text) if text.isdigit() else None
+
+
 def _values(values: str | int | Iterable[str | int]) -> tuple[str, ...]:
     if isinstance(values, (str, int)):
         values = (values,)
@@ -83,6 +89,32 @@ def _concept_reference(row: Any, prefix: str) -> OmopConceptReference:
         concept_class_id=str(row[f"{prefix}concept_class_id"]),
         standard_concept=row[f"{prefix}standard_concept"],
     )
+
+
+def concept_references(
+    session: Any, concept_ids: Iterable[int]
+) -> dict[int, OmopConceptReference]:
+    """Each known concept id's full reference, read from the vocabulary."""
+
+    values = tuple(dict.fromkeys(int(value) for value in concept_ids))
+    if not values or not require_omop_available(session):
+        return {}
+    binding = load_omop_binding()
+    if binding is None:
+        return {}
+    concept = binding.concept
+    rows = session.execute(
+        sa.select(
+            concept.concept_id,
+            concept.concept_code,
+            concept.concept_name,
+            concept.vocabulary_id,
+            concept.domain_id,
+            concept.concept_class_id,
+            concept.standard_concept,
+        ).where(concept.concept_id.in_(values))
+    ).mappings()
+    return {int(row["concept_id"]): _concept_reference(row, "") for row in rows}
 
 
 def resolve_hemonc_concepts(
@@ -309,7 +341,9 @@ __all__ = [
     "HemOncConcept",
     "OmopConceptReference",
     "StandardConceptMapping",
+    "concept_references",
     "map_from_standard",
     "map_to_standard",
+    "numeric_cui",
     "resolve_hemonc_concepts",
 ]

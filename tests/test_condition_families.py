@@ -6,13 +6,13 @@ import pytest
 import sqlalchemy as sa
 
 from hemonc_alchemy.config import create_default_hemonc_engine
+from hemonc_alchemy.integrations.omop import condition_hierarchy as hierarchy_module
+from hemonc_alchemy.integrations.omop.condition_hierarchy import variant_families
 from hemonc_alchemy.integrations.omop.schema import schema_aware_bind
-from hemonc_alchemy.toolkit.core import condition_families as families_module
 from hemonc_alchemy.toolkit.core import condition_targets as targets_module
 from hemonc_alchemy.toolkit.core.condition_families import (
     compute_condition_families,
     compute_family_members,
-    variant_families,
 )
 from hemonc_alchemy.toolkit.core.condition_targets import ConditionMapping
 
@@ -261,14 +261,13 @@ def covered_hierarchy(monkeypatch):
     monkeypatch.setattr(
         targets_module, "raw_condition_mappings", lambda session: MAPPINGS
     )
-    monkeypatch.setattr(targets_module, "condition_parents", lambda session: parents)
-    monkeypatch.setattr(families_module, "condition_parents", lambda session: parents)
+    monkeypatch.setattr(hierarchy_module, "condition_parents", lambda session: parents)
 
 
 @pytest.mark.usefixtures("covered_hierarchy")
 def test_family_coverage_from_member_targets_with_disjoint_fallback():
     from hemonc_alchemy.integrations.omop import load_omop_binding
-    from hemonc_alchemy.toolkit.core.condition_families import (
+    from hemonc_alchemy.integrations.omop.condition_hierarchy import (
         families_for_concepts,
         family_anchors,
     )

@@ -12,6 +12,7 @@ from sqlalchemy.orm import aliased
 
 from hemonc_alchemy.caching import cached_per_engine
 from hemonc_alchemy.model import Conditions, Drugs, Regimens
+from hemonc_alchemy.toolkit.core.roles import RoleRelationship
 
 from .binding import load_omop_binding
 from .mapping import (
@@ -387,23 +388,7 @@ def regimen_modalities(
     )
 
 
-COMPONENT_ROLE_RELATIONSHIPS = (
-    "Cytotoxic chemo of",
-    "Targeted therapy of",
-    "Immunotherapy of",
-    "Local therapy of",
-    "Endocrine tx of",
-    "Antineoplastic of",
-    "Radiotherapy of",
-    "AB-drug cjgt of",
-    "Radioconjugate of",
-    "Pept-drug cjgt of",
-    "Steroid tx of",
-    "Supportive med of",
-    "Immunosuppressor of",
-    "Growth factor of",
-    "Anticoag tx of",
-)
+COMPONENT_ROLE_RELATIONSHIPS = tuple(RoleRelationship)
 
 
 def component_roles(
@@ -418,6 +403,22 @@ def component_roles(
         session,
         COMPONENT_ROLE_RELATIONSHIPS,
         source_cuis=component_cuis,
+        include_invalid=include_invalid,
+    )
+
+
+def synthetic_regimen_parents(
+    session: Any,
+    regimen_cuis: Iterable[str | int] | None = None,
+    *,
+    include_invalid: bool = False,
+) -> list[HemOncRelationship]:
+    """Return links from synthetic regimens to the regimens they are built from."""
+
+    return _hemonc_relationships(
+        session,
+        ("Synth regimen of",),
+        source_cuis=regimen_cuis,
         include_invalid=include_invalid,
     )
 
@@ -468,4 +469,5 @@ __all__ = [
     "regimen_modalities",
     "regimen_to_hemonc",
     "rxnorm_ingredient_to_drug",
+    "synthetic_regimen_parents",
 ]

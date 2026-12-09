@@ -40,7 +40,7 @@ supportive = is_supportive_regimen(variant, ancestry=index)
 blocks = cycle_block_templates(variant, ancestry=index)
 ```
 
-Omit `omop_session` when the source session can also access the vocabulary tables. Classifiers can infer the session from attached source objects; supplying an index also supports detached objects and separate databases.
+Omit `omop_session` when the source session can also access the vocabulary tables. The classifiers need the index: without one they return None, which means unresolved. The index also works for detached objects and separate databases.
 
 ### Interpret the classification
 

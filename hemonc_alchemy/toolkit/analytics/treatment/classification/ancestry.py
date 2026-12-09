@@ -13,8 +13,6 @@ from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
 
-import sqlalchemy as sa
-
 from .....model.enums import Sigs_Class_fieldEnum
 from .modality import sig_class_value
 
@@ -152,27 +150,14 @@ def _drug_main_classes(drug_bearing) -> frozenset[str | None]:
     return frozenset(classes)
 
 
-def _ancestry_for_items(items) -> MainClassAncestry:
-    """Infer an attached source session; explicit indexes support separate databases."""
-    # Keep the optional integration out of ordinary imports and avoid its
-    # CycleTemplate enrichment module's import cycle.
-    from .....integrations.omop.ancestry import main_class_ancestry
-
-    for item in items:
-        state = sa.inspect(getattr(item, "sig", item), raiseerr=False)
-        session = getattr(state, "session", None)
-        if session is not None:
-            return main_class_ancestry(session)
-    return MainClassAncestry(
-        MappingProxyType({}), "No attached session or explicit ancestry index"
-    )
+_NO_ANCESTRY = MainClassAncestry(MappingProxyType({}), "No ancestry index was supplied")
 
 
 def _purity(
     items, target: DrugAncestry, ancestry: MainClassAncestry | None
 ) -> bool | None:
     items = tuple(items)
-    index = ancestry if ancestry is not None else _ancestry_for_items(items)
+    index = ancestry if ancestry is not None else _NO_ANCESTRY
     return index.purity(_drug_main_classes(items), target)
 
 

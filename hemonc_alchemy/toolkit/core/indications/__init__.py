@@ -1,5 +1,12 @@
 """Typed HemOnc indication loading and resolution."""
 
+from .grouping import (
+    ActionGroup,
+    IndicationGroup,
+    IndicationGrouping,
+    group_indication_sources,
+    indication_groups,
+)
 from .loader import BiomarkerSource, IndicationSource, load_indication_sources
 from .model import (
     AgeCriterion,
@@ -26,6 +33,7 @@ from .normalisers import Normaliser, default_normalisers
 from .resolver import resolve_indications
 
 __all__ = [
+    "ActionGroup",
     "AgeCriterion",
     "BiomarkerCriterion",
     "BiomarkerSource",
@@ -33,6 +41,8 @@ __all__ = [
     "ContextTerm",
     "Criterion",
     "Finding",
+    "IndicationGroup",
+    "IndicationGrouping",
     "IndicationSource",
     "Kind",
     "Normaliser",
@@ -49,6 +59,8 @@ __all__ = [
     "Setting",
     "SexCriterion",
     "default_normalisers",
+    "group_indication_sources",
+    "indication_groups",
     "load_indication_sources",
     "resolve_indications",
 ]
