@@ -1,6 +1,6 @@
 """Regulatory records survive missing condition and regimen links."""
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import String, exists, func, literal, or_, select
 
 from ....model import Conditions, Indications, Regimens, indications_RegimenLinks
 from ....model.enums import Indications_RegulatorEnum
@@ -68,6 +68,15 @@ def indication_statement(spec: IndicationSpec = DEFAULT_INDICATION_SPEC):
         statement = statement.where(Indications.id.in_(spec.indication_ids))
     if spec.withdrawn_values:
         statement = statement.where(Indications.withdrawn.in_(spec.withdrawn_values))
+    statuses = tuple(
+        dict.fromkeys(value.strip().lower() for value in spec.statuses if value.strip())
+    )
+    if statuses:
+        # Whole "|"-separated terms, so "metastatic" misses "Non-metastatic".
+        terms = func.lower(literal("|") + Indications.status + "|", type_=String)
+        statement = statement.where(
+            or_(*(terms.contains(f"|{term}|", autoescape=True) for term in statuses))
+        )
     if spec.q:
         statement = statement.where(
             search_predicate(Indications.component, Indications.component_cui, spec.q)

@@ -86,3 +86,9 @@ Case and surrounding whitespace are ignored when setting the flag. The original 
 A date marker points at an earlier indication, so it does not set the flag; check `raw["withdrawn"]` to find those rows. A false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.
 
 Regulatory catalogue associations include historical records, without filtering on this flag. Use the resolver flag when excluding marked indication records from your own results.
+
+## Filter indications by clinical status
+
+`IndicationSpec(statuses=(...))` keeps indication rows whose `status` holds any of the given terms. The source stores status as `|`-separated terms, such as `Unresectable|Metastatic`. A term matches a whole term, ignoring case and surrounding whitespace, so `metastatic` matches `Unresectable|Metastatic` but not `Non-metastatic`. Terms are not split further: `relapsed` does not match `Relapsed or refractory`. Blank terms are ignored, and rows without a status never match.
+
+The filter applies wherever the spec is used, including `list_indications`, `indication_groups` and the rows behind indication cards.

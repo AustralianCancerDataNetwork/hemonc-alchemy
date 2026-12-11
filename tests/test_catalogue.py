@@ -39,7 +39,7 @@ DATA = {
     "studies": "(1,'study-a',1,NULL,11,NULL,NULL),(2,'study-a',2,NULL,11,NULL,NULL),(3,'study-b',2,NULL,12,NULL,NULL),(4,'history-only',3,NULL,13,NULL,NULL)",
     "variants_study": "(1,'history-only'),(2,'study-a'),(3,'study-a'),(4,'study-b'),(6,'missing-study')",
     "study_results": "('study-a','adjuvant',11,NULL,2,NULL),('study-b','palliative',12,NULL,2,NULL)",
-    "indications": "(1,1,'Condition A',7,'Drug A','FDA','FALSE','Metastatic',NULL,NULL,NULL),(2,1,'Condition A',8,'Drug B','EMA','2020-01-01',NULL,NULL,NULL,NULL),(3,NULL,'Unmapped',9,'Drug C','FDA','TRUE',NULL,NULL,NULL,NULL),(4,99,'Missing condition',9,'Drug C','FDA','FALSE',NULL,NULL,NULL,NULL)",
+    "indications": "(1,1,'Condition A',7,'Drug A','FDA','FALSE','Metastatic',NULL,NULL,NULL),(2,1,'Condition A',8,'Drug B','EMA','2020-01-01','Non-metastatic',NULL,NULL,NULL),(3,NULL,'Unmapped',9,'Drug C','FDA','TRUE',NULL,NULL,NULL,NULL),(4,99,'Missing condition',9,'Drug C','FDA','FALSE','Unresectable|metastatic',NULL,NULL,NULL)",
     "indications_regimen_links": "(1,10,true),(2,20,true),(4,999,true)",
 }
 
@@ -164,6 +164,19 @@ def test_regulatory_orphans_and_raw_withdrawal_survive(catalogue_session):
         list_indications(catalogue_session, IndicationSpec(condition_cuis=())).total
         == 0
     )
+
+
+def test_indication_status_matches_whole_terms(catalogue_session):
+    def ids(*statuses):
+        spec = IndicationSpec(statuses=statuses)
+        return [r.record_id for r in list_indications(catalogue_session, spec).items]
+
+    assert ids("metastatic") == [1, 4]
+    assert ids(" Non-Metastatic ") == [2]
+    assert ids("unresectable", "non-metastatic") == [2, 4]
+    assert ids("metast") == []
+    assert ids("%") == []
+    assert ids("", " ") == [1, 2, 3, 4]
 
 
 def test_pagination_global_orphans_empty_scope_and_literal_search(catalogue_session):
