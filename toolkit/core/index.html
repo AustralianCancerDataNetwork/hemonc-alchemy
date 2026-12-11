@@ -887,6 +887,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#filter-indications-by-clinical-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filter indications by clinical status
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1447,6 +1458,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#filter-indications-by-clinical-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filter indications by clinical status
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1588,6 +1610,9 @@
 <p>Case and surrounding whitespace are ignored when setting the flag. The original marker is available unchanged in <code>raw["withdrawn"]</code>.</p>
 <p>A date marker points at an earlier indication, so it does not set the flag; check <code>raw["withdrawn"]</code> to find those rows. A false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.</p>
 <p>Regulatory catalogue associations include historical records, without filtering on this flag. Use the resolver flag when excluding marked indication records from your own results.</p>
+<h2 id="filter-indications-by-clinical-status">Filter indications by clinical status<a class="headerlink" href="#filter-indications-by-clinical-status" title="Permanent link">&para;</a></h2>
+<p><code>IndicationSpec(statuses=(...))</code> keeps indication rows whose <code>status</code> holds any of the given terms. The source stores status as <code>|</code>-separated terms, such as <code>Unresectable|Metastatic</code>. A term matches a whole term, ignoring case and surrounding whitespace, so <code>metastatic</code> matches <code>Unresectable|Metastatic</code> but not <code>Non-metastatic</code>. Terms are not split further: <code>relapsed</code> does not match <code>Relapsed or refractory</code>. Blank terms are ignored, and rows without a status never match.</p>
+<p>The filter applies wherever the spec is used, including <code>list_indications</code>, <code>indication_groups</code> and the rows behind indication cards.</p>
 
 
 
