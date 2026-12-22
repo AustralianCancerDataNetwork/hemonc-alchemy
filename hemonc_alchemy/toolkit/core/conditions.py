@@ -101,3 +101,21 @@ def biomarker_subtype_findings(session: Session) -> dict[int, tuple[int, str]]:
         if finding in findings:
             subtypes[int(cui)] = (int(parent_cui), finding)
     return subtypes
+
+
+def regimen_class_conditions(session: Session) -> dict[int, str]:
+    """Map each regimen class recorded as a study condition to its name.
+
+    A regimen class is a study ``condition_cui`` with no ``conditions`` row,
+    recorded under a name that is not a condition name either.
+    """
+    rows = session.execute(
+        select(Studies.condition_cui, Studies.condition)
+        .where(
+            Studies.condition_cui.not_in(select(Conditions.condition_cui)),
+            Studies.condition.not_in(select(Conditions.condition)),
+        )
+        .distinct()
+        .order_by(Studies.condition_cui)
+    )
+    return {int(cui): name for cui, name in rows}

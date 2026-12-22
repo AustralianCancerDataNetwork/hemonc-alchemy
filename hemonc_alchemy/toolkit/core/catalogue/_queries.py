@@ -4,7 +4,7 @@ from enum import Enum
 
 from sqlalchemy import String, and_, cast, func, or_, select
 
-from ....model import Studies
+from ....model import Conditions, Studies
 from .read_models import Page
 from .specs import CatalogueSpec, Pagination
 
@@ -21,6 +21,19 @@ def study_condition_predicate(spec: CatalogueSpec):
             and_(Studies.condition_cui == cui, Studies.biomarker_finding == finding)
             for cui, finding in spec.condition_findings
         ),
+    )
+
+
+def join_condition(statement, condition_cui, spec: CatalogueSpec):
+    """Join evidence to its condition, keeping the spec's regimen classes."""
+    on = Conditions.condition_cui == condition_cui
+    if not spec.regimen_class_cuis:
+        return statement.join(Conditions, on)
+    return statement.outerjoin(Conditions, on).where(
+        or_(
+            Conditions.condition_cui.is_not(None),
+            condition_cui.in_(spec.regimen_class_cuis),
+        )
     )
 
 

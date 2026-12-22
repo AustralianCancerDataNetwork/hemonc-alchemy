@@ -8,7 +8,10 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from hemonc_alchemy.config import create_default_hemonc_engine
-from hemonc_alchemy.toolkit.core import biomarker_subtype_findings
+from hemonc_alchemy.toolkit.core import (
+    biomarker_subtype_findings,
+    regimen_class_conditions,
+)
 from hemonc_alchemy.toolkit.core.catalogue import (
     CatalogueSpec,
     IndicationSpec,
@@ -299,3 +302,42 @@ def test_regulatory_queries_require_aligned_resolved_chains(catalogue_session):
         .all()
     )
     assert [row["evidence_id"] for row in evidence] == [1]
+
+
+@pytest.fixture
+def class_session(catalogue_session):
+    for statement in (
+        "ALTER TABLE studies ADD COLUMN condition TEXT",
+        "UPDATE studies SET condition = 'Condition B' WHERE condition_cui = 2",
+        "INSERT INTO studies VALUES (5,'study-c',77,NULL,14,NULL,NULL,'Class X')",
+        "INSERT INTO variants_study VALUES (2,'study-c')",
+        (
+            "INSERT INTO indications VALUES "
+            "(5,77,'Class X',9,'Drug C','FDA',false,NULL,NULL,NULL,NULL)"
+        ),
+        "INSERT INTO indications_regimen_links VALUES (5,20,true)",
+    ):
+        catalogue_session.execute(sa.text(statement))
+    return catalogue_session
+
+
+def _class_evidence(session, **fields):
+    spec = CatalogueSpec(regimen_cuis=(10, 20), **fields)
+    rows = session.execute(condition_regimen_association_statement(spec)).all()
+    return {
+        (row.condition_cui, row.basis, row.evidence_id) for row in rows if row[0] == 77
+    }
+
+
+def test_regimen_classes_are_unlisted_study_conditions(class_session):
+    assert regimen_class_conditions(class_session) == {77: "Class X"}
+
+
+def test_regimen_class_cuis_opt_in_to_class_evidence(class_session):
+    assert _class_evidence(class_session) == set()
+    assert _class_evidence(class_session, regimen_class_cuis=(77,)) == {
+        (77, "study", 5),
+        (77, "regulatory", 5),
+    }
+    scoped = CatalogueSpec(condition_cuis=(1,), regimen_class_cuis=(77,))
+    assert list_regimens(class_session, scoped).total == 2

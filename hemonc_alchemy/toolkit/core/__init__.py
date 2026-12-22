@@ -21,6 +21,7 @@ from .conditions import (
     condition_cui_statement,
     condition_cuis_by_names,
     conditions_by_names,
+    regimen_class_conditions,
 )
 from .evidence import (
     RefRecord,
@@ -87,6 +88,7 @@ __all__ = [
     "find_sigs",
     "modalities_from_roles",
     "parse_source_date",
+    "regimen_class_conditions",
     "regimen_evidence",
     "regimen_summaries",
     "sact_modality_count",

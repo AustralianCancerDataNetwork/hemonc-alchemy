@@ -25,6 +25,8 @@ class CatalogueSpec:
 
     ``condition_findings`` widens a condition scope with (condition CUI,
     biomarker finding) pairs, so study evidence matches a biomarker subtype.
+    ``regimen_class_cuis`` keeps evidence recorded against those regimen
+    classes, which have no condition row.
 
     Component terms are ORed against source component labels. In condition
     scope, component/context criteria must hold on the same study-linked
@@ -33,6 +35,7 @@ class CatalogueSpec:
 
     condition_cuis: tuple[int, ...] | None = None
     condition_findings: tuple[tuple[int, str], ...] = ()
+    regimen_class_cuis: tuple[int, ...] = ()
     regimen_cuis: tuple[int, ...] | None = None
     q: str = ""
     version_policy: VersionPolicy = "latest"
@@ -46,7 +49,7 @@ class CatalogueSpec:
             raise ValueError("version_policy must be latest or all")
         if self.basis not in {"any", "study", "regulatory"}:
             raise ValueError("basis must be any, study or regulatory")
-        for field in ("condition_cuis", "regimen_cuis"):
+        for field in ("condition_cuis", "regimen_cuis", "regimen_class_cuis"):
             values = getattr(self, field)
             if values is not None:
                 object.__setattr__(

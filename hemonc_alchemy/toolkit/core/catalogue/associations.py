@@ -5,7 +5,6 @@ from dataclasses import replace
 from sqlalchemy import Integer, cast, literal, select, union_all
 
 from ....model import (
-    Conditions,
     Indications,
     Regimens,
     Studies,
@@ -14,13 +13,13 @@ from ....model import (
     variants_StudyMap,
 )
 from ....model.relationships import join_mapped_studies, study_context_predicate
-from ._queries import study_condition_predicate
+from ._queries import join_condition, study_condition_predicate
 from .specs import DEFAULT_CATALOGUE_SPEC, CatalogueSpec
 from .variants import variant_identity_statement
 
 
 def study_association_statement(spec: CatalogueSpec):
-    statement = (
+    statement = join_condition(
         join_mapped_studies(
             select(
                 Studies.condition_cui,
@@ -33,12 +32,13 @@ def study_association_statement(spec: CatalogueSpec):
             .select_from(Variants)
             .join(variants_StudyMap, variants_StudyMap.parent_id == Variants.id)
         )
-        .join(Conditions, Conditions.condition_cui == Studies.condition_cui)
         .join(
             Regimens,
             Regimens.regimen_cui == Variants.regimen_cui,
         )
-        .where(Variants.id.in_(variant_identity_statement(spec)))
+        .where(Variants.id.in_(variant_identity_statement(spec))),
+        Studies.condition_cui,
+        spec,
     )
     if spec.condition_cuis is not None:
         statement = statement.where(study_condition_predicate(spec))
@@ -48,7 +48,7 @@ def study_association_statement(spec: CatalogueSpec):
 
 
 def regulatory_association_statement(spec: CatalogueSpec):
-    statement = (
+    statement = join_condition(
         select(
             Indications.condition_cui,
             indications_RegimenLinks.regimen_cui,
@@ -62,12 +62,10 @@ def regulatory_association_statement(spec: CatalogueSpec):
             indications_RegimenLinks,
             indications_RegimenLinks.parent_id == Indications.id,
         )
-        .join(
-            Conditions,
-            Conditions.condition_cui == Indications.condition_cui,
-        )
         .join(Regimens, Regimens.regimen_cui == indications_RegimenLinks.regimen_cui)
-        .where(indications_RegimenLinks.aligned.is_(True))
+        .where(indications_RegimenLinks.aligned.is_(True)),
+        Indications.condition_cui,
+        spec,
     )
     if spec.condition_cuis is not None:
         statement = statement.where(Indications.condition_cui.in_(spec.condition_cuis))
