@@ -1588,30 +1588,11 @@
 <p>The condition restriction is resolved through normalized <code>sigs_study</code> links. The spec can also constrain regimen, phase, class field, study context, and the columns used for component matching. <code>sig_search_statement(spec)</code> returns the inspectable statement without executing it.</p>
 <p>Sigs do not carry a version column. A sig selection therefore says which sig rows match; it does not establish version-specific provenance for a variant.</p>
 <h2 id="source-withdrawal-markers">Source withdrawal markers<a class="headerlink" href="#source-withdrawal-markers" title="Permanent link">&para;</a></h2>
-<p>The indication resolver sets <code>ResolvedIndication.withdrawn</code> from the source marker:</p>
-<table>
-<thead>
-<tr>
-<th>Source marker</th>
-<th><code>withdrawn</code></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>TRUE</code></td>
-<td><code>True</code></td>
-</tr>
-<tr>
-<td>Blank, <code>FALSE</code>, a date, or any other marker</td>
-<td><code>False</code></td>
-</tr>
-</tbody>
-</table>
-<p>Case and surrounding whitespace are ignored when setting the flag. The original marker is available unchanged in <code>raw["withdrawn"]</code>.</p>
-<p>A date marker points at an earlier indication, so it does not set the flag; check <code>raw["withdrawn"]</code> to find those rows. A false flag alone does not establish that an authorisation is active. The marker is not parsed into an event type or date.</p>
+<p>The source <code>withdrawn</code> field is a boolean, and <code>ResolvedIndication.withdrawn</code> copies it. The related date is a separate field, <code>withdrawn_reference_date</code>, available in <code>raw</code>: on a withdrawal record it is the date of the original indication, and on the original indication it is the withdrawal date.</p>
+<p>A false flag alone does not establish that an authorisation is active.</p>
 <p>Regulatory catalogue associations include historical records, without filtering on this flag. Use the resolver flag when excluding marked indication records from your own results.</p>
 <h2 id="filter-indications-by-clinical-status">Filter indications by clinical status<a class="headerlink" href="#filter-indications-by-clinical-status" title="Permanent link">&para;</a></h2>
-<p><code>IndicationSpec(statuses=(...))</code> keeps indication rows whose <code>status</code> holds any of the given terms. The source stores status as <code>|</code>-separated terms, such as <code>Unresectable|Metastatic</code>. A term matches a whole term, ignoring case and surrounding whitespace, so <code>metastatic</code> matches <code>Unresectable|Metastatic</code> but not <code>Non-metastatic</code>. Terms are not split further: <code>relapsed</code> does not match <code>Relapsed or refractory</code>. Blank terms are ignored, and rows without a status never match.</p>
+<p><code>IndicationSpec(statuses=(...))</code> keeps indication rows whose <code>status</code> is any of the given values. Status is a single value from a fixed set, such as <code>Relapsed</code> or <code>Locally recurrent</code>. Values are matched ignoring case and surrounding whitespace, and an unknown value raises <code>ValueError</code>. Blank values are ignored, and rows without a status never match.</p>
 <p>The filter applies wherever the spec is used, including <code>list_indications</code>, <code>indication_groups</code> and the rows behind indication cards.</p>
 
 

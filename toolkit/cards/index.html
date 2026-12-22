@@ -1623,7 +1623,7 @@
 <p><code>regimen_card.study_count</code> is the catalogue's count: distinct study rows behind the regimen's study links, which counts substudies and conditions separately.</p>
 <h2 id="unknown-values-stay-unknown">Unknown values stay unknown<a class="headerlink" href="#unknown-values-stay-unknown" title="Permanent link">&para;</a></h2>
 <p><code>NS</code>, blank and unparsed values come back as stored. The cycle count and stopping rule stay in the source prose (<code>cycle.cycle_descriptions</code>); nothing is filled in. Evidence values are shown as <code>StoredParsed(stored, parsed)</code>, where <code>parsed</code> is <code>None</code> unless the stored text is a single number.</p>
-<p>Only an explicit <code>TRUE</code> marks an indication withdrawn. A date in the withdrawn field points at an earlier indication and is kept in <code>withdrawn_raw</code>.</p>
+<p><code>withdrawn</code> copies the source boolean; <code>withdrawn_raw</code> shows it as <code>TRUE</code> or <code>FALSE</code>.</p>
 <h2 id="indication-groups">Indication groups<a class="headerlink" href="#indication-groups" title="Permanent link">&para;</a></h2>
 <p>The source repeats one row per regulatory action, indication and cited study. <code>indication_card</code> groups rows that share regulator, component, date and text into an action, and rows of that action that differ only in their cited study into one indication. The group id is the smallest member row id. Grouping is derived until the source exports its own ids.</p>
 <h2 id="vocabulary-sections-and-the-standardiser">Vocabulary sections and the standardiser<a class="headerlink" href="#vocabulary-sections-and-the-standardiser" title="Permanent link">&para;</a></h2>
