@@ -2,9 +2,9 @@
 
 from sqlalchemy import exists, func, or_, select
 
-from ....model import Sigs, Studies, Variants, variants_StudyMap
+from ....model import Sigs, Variants, variants_StudyMap
 from ....model.relationships import join_mapped_studies, study_context_predicate
-from ._queries import paginate, search_predicate
+from ._queries import paginate, search_predicate, study_condition_predicate
 from .read_models import VariantRecord
 from .specs import DEFAULT_CATALOGUE_SPEC, DEFAULT_PAGINATION, CatalogueSpec, Pagination
 
@@ -64,7 +64,7 @@ def variant_identity_statement(spec: CatalogueSpec):
             variants_StudyMap.parent_id == Variants.id
         )
         if spec.condition_cuis is not None:
-            evidence = evidence.where(Studies.condition_cui.in_(spec.condition_cuis))
+            evidence = evidence.where(study_condition_predicate(spec))
         if spec.study_context is not None:
             evidence = evidence.where(study_context_predicate(spec.study_context))
         statement = statement.where(exists(evidence))
