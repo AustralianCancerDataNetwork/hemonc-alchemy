@@ -28,6 +28,7 @@ from hemonc_alchemy.toolkit.core.indications import resolve_indications
 from hemonc_alchemy.toolkit.core.indications.loader import (
     BiomarkerSource,
     IndicationSource,
+    _age,
 )
 from hemonc_alchemy.toolkit.core.indications.model import (
     AgeCriterion,
@@ -219,6 +220,20 @@ def test_scope_values_split_pipes_and_retain_unmapped_terms():
     )
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ({"age_lb": "18", "age_ub": "NUB"}, "18+"),
+        ({"age_lb": "1", "age_ub": "NUBp"}, "1 to NUBp"),
+        ({"age_lb": "12", "age_ub": "21"}, "12 to 21"),
+        ({"age": "adult", "age_lb": None, "age_ub": None}, "adult"),
+        ({"age": None, "age_lb": None, "age_ub": None}, None),
+    ],
+)
+def test_age_bounds_rebuild_the_age_grammar(raw, expected):
+    assert _age(raw) == expected
+
+
 def test_age_grammar_is_lossless_and_reports_unparsed_values():
     normaliser = AgeNormaliser()
     for raw, expected in (
@@ -226,6 +241,7 @@ def test_age_grammar_is_lossless_and_reports_unparsed_values():
         ("18+", (None, 18, None, True)),
         ("18-", (None, None, 18, True)),
         ("adult", ("adult", None, None, True)),
+        ("adolescent", ("adolescent", None, None, True)),
     ):
         item = normaliser.normalise(replace(source(), age=raw))[0]
         assert isinstance(item, AgeCriterion)
@@ -355,6 +371,9 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
                 withdrawn_reference_date=datetime(2025, 1, 1, tzinfo=UTC),
                 biomarker="ER",
                 biomarker_finding="negative",
+                age_lb=18,
+                age_ub="NUB",
+                age_unit="YEAR",
             )
         )
         connection.execute(
@@ -428,6 +447,8 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
     assert indication.regimen_cuis == (77,)
     assert not indication.withdrawn
     assert indication.raw["withdrawn_reference_date"].startswith("2025-01-01")
+    (age,) = [item for item in indication.criteria if isinstance(item, AgeCriterion)]
+    assert (age.raw, age.min_age, age.max_age, age.parsed) == ("18+", 18, None, True)
     biomarkers = [
         item for item in indication.criteria if isinstance(item, BiomarkerCriterion)
     ]

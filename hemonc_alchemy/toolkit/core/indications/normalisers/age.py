@@ -11,7 +11,7 @@ _INTEGER = re.compile(r"^\d+$")
 _ABOVE = re.compile(r"^(\d+)\+$")
 _BELOW = re.compile(r"^(\d+)-$")
 _RANGE = re.compile(r"^(\d+)\s+to\s+(\d+|NUBp|NUBya)$", re.IGNORECASE)
-_AGE_GROUPS = frozenset({"adult", "pediatric", "any"})
+_AGE_GROUPS = frozenset({"adult", "adolescent", "pediatric", "any"})
 _AGE_GROUP_ALIASES = {"nubp": "pediatric", "nubya": "young_adult"}
 
 
