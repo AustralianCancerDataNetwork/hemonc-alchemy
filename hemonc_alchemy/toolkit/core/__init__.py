@@ -17,6 +17,7 @@ from .components import (
     search_components,
 )
 from .conditions import (
+    biomarker_subtype_findings,
     condition_cui_statement,
     condition_cuis_by_names,
     conditions_by_names,
@@ -75,6 +76,7 @@ __all__ = [
     "VariantCounters",
     "VariantPolicy",
     "VariantThreshold",
+    "biomarker_subtype_findings",
     "coerce_enum_value",
     "component_cui_subquery",
     "component_search_statement",

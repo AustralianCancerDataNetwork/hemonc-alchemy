@@ -14,6 +14,7 @@ from ....model import (
     variants_StudyMap,
 )
 from ....model.relationships import join_mapped_studies, study_context_predicate
+from ._queries import study_condition_predicate
 from .specs import DEFAULT_CATALOGUE_SPEC, CatalogueSpec
 from .variants import variant_identity_statement
 
@@ -40,7 +41,7 @@ def study_association_statement(spec: CatalogueSpec):
         .where(Variants.id.in_(variant_identity_statement(spec)))
     )
     if spec.condition_cuis is not None:
-        statement = statement.where(Studies.condition_cui.in_(spec.condition_cuis))
+        statement = statement.where(study_condition_predicate(spec))
     if spec.study_context is not None:
         statement = statement.where(study_context_predicate(spec.study_context))
     return statement.distinct()

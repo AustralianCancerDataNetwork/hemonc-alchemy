@@ -2,14 +2,26 @@
 
 from enum import Enum
 
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, and_, cast, func, or_, select
 
+from ....model import Studies
 from .read_models import Page
-from .specs import Pagination
+from .specs import CatalogueSpec, Pagination
 
 
 def search_predicate(label, identity, query):
     return or_(label.icontains(query, autoescape=True), cast(identity, String) == query)
+
+
+def study_condition_predicate(spec: CatalogueSpec):
+    """Match a study's condition, or one of the spec's (condition, finding) pairs."""
+    return or_(
+        Studies.condition_cui.in_(spec.condition_cuis),
+        *(
+            and_(Studies.condition_cui == cui, Studies.biomarker_finding == finding)
+            for cui, finding in spec.condition_findings
+        ),
+    )
 
 
 def paginate(session, statement, pagination: Pagination, record_type):

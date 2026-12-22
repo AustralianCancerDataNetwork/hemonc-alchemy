@@ -23,12 +23,16 @@ class Pagination:
 class CatalogueSpec:
     """None is global scope; an empty CUI tuple deliberately matches nothing.
 
+    ``condition_findings`` widens a condition scope with (condition CUI,
+    biomarker finding) pairs, so study evidence matches a biomarker subtype.
+
     Component terms are ORed against source component labels. In condition
     scope, component/context criteria must hold on the same study-linked
     variant. Version selection happens before applying association filters.
     """
 
     condition_cuis: tuple[int, ...] | None = None
+    condition_findings: tuple[tuple[int, str], ...] = ()
     regimen_cuis: tuple[int, ...] | None = None
     q: str = ""
     version_policy: VersionPolicy = "latest"
@@ -48,6 +52,15 @@ class CatalogueSpec:
                 object.__setattr__(
                     self, field, tuple(dict.fromkeys(int(v) for v in values))
                 )
+        if self.condition_findings and self.condition_cuis is None:
+            raise ValueError("condition_findings needs a condition_cuis scope")
+        object.__setattr__(
+            self,
+            "condition_findings",
+            tuple(
+                dict.fromkeys((int(cui), str(f)) for cui, f in self.condition_findings)
+            ),
+        )
         object.__setattr__(self, "q", self.q.strip())
         terms = tuple(
             dict.fromkeys(term.strip() for term in self.component_terms if term.strip())

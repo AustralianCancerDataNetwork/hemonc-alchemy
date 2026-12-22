@@ -8,6 +8,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from hemonc_alchemy.config import create_default_hemonc_engine
+from hemonc_alchemy.toolkit.core import biomarker_subtype_findings
 from hemonc_alchemy.toolkit.core.catalogue import (
     CatalogueSpec,
     IndicationSpec,
@@ -21,7 +22,7 @@ from hemonc_alchemy.toolkit.core.catalogue import (
 )
 
 TABLES = {
-    "conditions": "id INTEGER, condition_cui BIGINT, condition TEXT, section TEXT",
+    "conditions": "id INTEGER, condition_cui BIGINT, condition TEXT, section TEXT, parent_condition_cui BIGINT",
     "regimens": "id INTEGER, regimen_cui BIGINT, regimen_name TEXT, regimen_type TEXT",
     "variants": "id INTEGER, variant_cui BIGINT, version INTEGER, regimen_cui BIGINT, regimen TEXT, variant TEXT, fullyspecified BOOLEAN",
     "sigs": "id INTEGER, variant_cui BIGINT, component TEXT",
@@ -32,7 +33,7 @@ TABLES = {
     "indications_regimen_links": "parent_id INTEGER, regimen_cui BIGINT, aligned BOOLEAN",
 }
 DATA = {
-    "conditions": "(1,1,'Condition A','Area A'),(2,2,'Condition B','Area B'),(3,3,'100% literal','Undefined')",
+    "conditions": "(1,1,'Condition A','Area A',NULL),(2,2,'Condition B','Area B',NULL),(3,3,'100% literal','Undefined',NULL)",
     "regimens": "(1,10,'Regimen A','COMPONENT_TO_BASED_REGIMEN'),(2,20,'Regulatory only','COMPONENT_TO_BASED_REGIMEN'),(3,30,'No studies','COMPONENT_TO_BASED_REGIMEN'),(4,40,'Same name','COMPONENT_TO_BASED_REGIMEN'),(5,50,'Same name','COMPONENT_TO_BASED_REGIMEN')",
     "variants": "(1,100,-1,10,'Regimen A','Historical',false),(2,100,0,10,'Regimen A','Latest',false),(3,101,1,10,'Regimen A','No sigs',false),(4,102,1,10,'Regimen A','Other condition',false),(5,300,1,30,'No studies','Unlinked',false),(6,400,1,999,'Broken parent','Orphan',false)",
     "sigs": "(1,100,'Drug A'),(2,100,'Drug B'),(3,102,'Drug B'),(4,300,'Drug A')",
@@ -110,6 +111,43 @@ def test_duplicate_study_name_preserves_both_conditions_without_fanout(
     combined = list_regimens(catalogue_session, CatalogueSpec(condition_cuis=(1, 2, 1)))
     assert combined.items[0].matching_variant_count == 3
     assert combined.items[0].study_count == 3
+
+
+@pytest.fixture
+def subtype_session(catalogue_session):
+    catalogue_session.execute(
+        sa.text(
+            "INSERT INTO conditions VALUES "
+            "(5,4,'X-positive Condition B','Area B',2),"
+            "(6,5,'Small cell Condition A','Area A',1)"
+        )
+    )
+    catalogue_session.execute(
+        sa.text("UPDATE studies SET biomarker_finding = 'X-positive' WHERE id = 3")
+    )
+    return catalogue_session
+
+
+def test_subtypes_are_conditions_named_by_a_study_finding(subtype_session):
+    assert biomarker_subtype_findings(subtype_session) == {4: (2, "X-positive")}
+
+
+def test_condition_findings_opt_in_to_subtype_studies(subtype_session):
+    exact = list_regimens(subtype_session, CatalogueSpec(condition_cuis=(4,)))
+    assert exact.total == 0
+    widened = CatalogueSpec(
+        condition_cuis=(4,), condition_findings=((2, "X-positive"),)
+    )
+    page = list_regimens(subtype_session, widened)
+    assert [(row.regimen_cui, row.study_count) for row in page.items] == [(10, 1)]
+    assert list_variants(subtype_session, widened).total == 1
+    parent = list_regimens(subtype_session, CatalogueSpec(condition_cuis=(2,)))
+    assert parent.items[0].study_count == 2
+
+
+def test_condition_findings_need_a_condition_scope():
+    with pytest.raises(ValueError, match="condition_cuis"):
+        CatalogueSpec(condition_findings=((2, "X-positive"),))
 
 
 def test_split_study_name_matches_only_its_substudy(catalogue_session):

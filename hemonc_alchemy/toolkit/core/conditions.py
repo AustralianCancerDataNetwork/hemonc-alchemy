@@ -6,9 +6,9 @@ import logging
 from collections.abc import Iterable
 
 from sqlalchemy import Select, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from ...model import Conditions
+from ...model import Conditions, Studies
 
 logger = logging.getLogger(__name__)
 
@@ -68,3 +68,36 @@ def condition_cuis_by_names(
     return list(
         dict.fromkeys(row.condition_cui for row in conditions_by_names(session, names))
     )
+
+
+def biomarker_subtype_findings(session: Session) -> dict[int, tuple[int, str]]:
+    """Map each biomarker-subtype condition to its parent CUI and study finding.
+
+    A subtype is a condition named ``<finding> <parent condition>`` where
+    ``<finding>`` is a ``biomarker_finding`` recorded on studies.
+    """
+    parent = aliased(Conditions)
+    findings = set(
+        session.scalars(
+            select(Studies.biomarker_finding)
+            .where(Studies.biomarker_finding.is_not(None))
+            .distinct()
+        )
+    )
+    rows = session.execute(
+        select(
+            Conditions.condition_cui,
+            Conditions.condition,
+            parent.condition_cui,
+            parent.condition,
+        )
+        .join(parent, parent.condition_cui == Conditions.parent_condition_cui)
+        .where(Conditions.condition_cui != parent.condition_cui)
+    )
+    subtypes = {}
+    for cui, name, parent_cui, parent_name in rows:
+        suffix = f" {parent_name}"
+        finding = name[: -len(suffix)] if name.endswith(suffix) else None
+        if finding in findings:
+            subtypes[int(cui)] = (int(parent_cui), finding)
+    return subtypes
