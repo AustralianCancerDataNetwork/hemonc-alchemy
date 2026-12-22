@@ -1217,6 +1217,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hemonc_alchemy.toolkit.core.conditions.regimen_class_conditions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        regimen_class_conditions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hemonc_alchemy.toolkit.core.components" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2422,6 +2433,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hemonc_alchemy.toolkit.core.conditions.regimen_class_conditions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        regimen_class_conditions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hemonc_alchemy.toolkit.core.components" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3561,6 +3583,30 @@
 <p>Missing names are logged and omitted. If a source contains more than one
 row for a name, all matching rows are returned in CUI order rather than an
 arbitrary row being selected.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="hemonc_alchemy.toolkit.core.conditions.regimen_class_conditions" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">regimen_class_conditions</span>
+
+
+<a href="#hemonc_alchemy.toolkit.core.conditions.regimen_class_conditions" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">regimen_class_conditions</span><span class="p">(</span>
+    <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Map each regimen class recorded as a study condition to its name.</p>
+<p>A regimen class is a study <code>condition_cui</code> with no <code>conditions</code> row,
+recorded under a name that is not a condition name either.</p>
 
 
     </div>
