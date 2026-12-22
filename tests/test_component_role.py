@@ -201,6 +201,10 @@ def session():
                     drug_cui=2001,
                     investigational=False,
                     multiagent=False,
+                    class_type="mechanistic",
+                    main_class="Test class",
+                    ncit="C1",
+                    sact="true",
                 ),
                 Drugs(
                     id=2,
@@ -209,6 +213,10 @@ def session():
                     drug_cui=2002,
                     investigational=False,
                     multiagent=False,
+                    class_type="mechanistic",
+                    main_class="Test class",
+                    ncit="C1",
+                    sact="true",
                 ),
                 Drugs(
                     id=3,
@@ -217,6 +225,10 @@ def session():
                     drug_cui=2003,
                     investigational=False,
                     multiagent=False,
+                    class_type="mechanistic",
+                    main_class="Test class",
+                    ncit="C1",
+                    sact="true",
                 ),
             ]
         )
