@@ -52,7 +52,7 @@ class TestLoadCsvEndToEnd:
     # doesn't autoincrement on SQLite, so the CSV supplies it.
     _REQUIRED = (
         "id,regimen_cui,regimen_name,regimen_type,highest_evidence,sact,contains_rt,"
-        "studies,variantcount,variantcountdate,date_added"
+        "studies,variant_count,variant_count_date,date_added"
     )
     # sa.Enum columns store the member *name*; this suite deliberately does
     # not register_enum_casts() -- value-to-member casting is , in

@@ -105,7 +105,7 @@ def _indication_key(source: IndicationSource) -> tuple[Any, ...]:
         criteria,
         source.biomarkers,
         source.context,
-        source.demographics,
+        source.clinical_phenotype,
         source.prior_therapy_setting,
         source.prior_therapy_negation,
         source.response_contingency,

@@ -1,8 +1,8 @@
 """A small seeded HemOnc schema for card and lookup tests, on any backend.
 
 Rows exercise the fixed join errors: a historical variant row inserted before
-the current one, a qualified study token, a NULL study CUI beside a known but
-different one, two biomarker cohorts of one study, and withdrawn markers.
+the current one, a qualified study token, a study CUI that differs from the
+study row, two biomarker cohorts of one study, and withdrawn markers.
 """
 
 from __future__ import annotations
@@ -101,11 +101,11 @@ def seed(session: Session) -> None:
             "id": 1,
             "regimen_cui": 10,
             "regimen_name": "Regimen A",
-            "variantcount": 99,
-            "variantcountdate": naive(2026, 5, 22),
+            "variant_count": 99,
+            "variant_count_date": naive(2026, 5, 22),
             "sact_modalities": 2,
         },
-        {"id": 2, "regimen_cui": 20, "regimen_name": "Regimen B", "variantcount": 0},
+        {"id": 2, "regimen_cui": 20, "regimen_name": "Regimen B", "variant_count": 0},
     )
     # The historical row comes first so that row order can never choose it.
     insert(
@@ -290,13 +290,6 @@ def seed(session: Session) -> None:
             substudy_cui=5012,
             context="Phase 3 only",
         ),
-        dict(
-            result,
-            id=3,
-            study="ALTAIR",
-            study_cui=None,
-            context="Curative first-line adjuvant",
-        ),
         dict(result, id=4, study="ALTAIR", study_cui=999, context="Different CUI"),
         dict(
             result,
@@ -367,7 +360,7 @@ def seed(session: Session) -> None:
         "date": naive(2020, 1, 1),
         "date_raw": "2020-01-01",
         "string": "Approval for lung cancer.",
-        "withdrawn": "FALSE",
+        "withdrawn": False,
         "prior_therapy": "0",
     }
     ema = dict(indication, regulator=enum_value("indications", "regulator", "EMA"))
@@ -380,14 +373,13 @@ def seed(session: Session) -> None:
         dict(
             ema,
             id=4,
-            withdrawn="TRUE",
+            withdrawn=True,
             date=naive(2021, 1, 1),
             date_raw="2021-01-01",
         ),
         dict(
             ema,
             id=5,
-            withdrawn="2012-08-08",
             date=naive(2022, 1, 1),
             date_raw="2022-01-01",
         ),

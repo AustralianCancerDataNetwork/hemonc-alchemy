@@ -40,7 +40,7 @@ Sigs are shared by every version of a variant, so counters are recomputed only f
 
 `NS`, blank and unparsed values come back as stored. The cycle count and stopping rule stay in the source prose (`cycle.cycle_descriptions`); nothing is filled in. Evidence values are shown as `StoredParsed(stored, parsed)`, where `parsed` is `None` unless the stored text is a single number.
 
-Only an explicit `TRUE` marks an indication withdrawn. A date in the withdrawn field points at an earlier indication and is kept in `withdrawn_raw`.
+`withdrawn` copies the source boolean; `withdrawn_raw` shows it as `TRUE` or `FALSE`.
 
 ## Indication groups
 

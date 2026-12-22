@@ -6,10 +6,11 @@ from datetime import UTC, datetime
 
 import pytest
 import sqlalchemy.orm as so
+from sig_fixtures import make_sig
 
 from hemonc_alchemy.config import create_default_hemonc_engine
 from hemonc_alchemy.model.base import Base
-from hemonc_alchemy.model.entities import Sigs, Variants
+from hemonc_alchemy.model.entities import Variants
 from hemonc_alchemy.model.enums import Sigs_Cycle_length_unitEnum, Sigs_RouteEnum
 from hemonc_alchemy.toolkit.analytics.treatment.scheduling.diagnostics import (
     DiagnosticCategory,
@@ -181,8 +182,7 @@ class TestDiagnoseVariant:
         session.add(variant)
         session.flush()
         session.add(
-            Sigs(
-                seqrelwhat="-",
+            make_sig(
                 id=19566,
                 variant_cui=1,
                 component_cui=1,
@@ -234,8 +234,7 @@ class TestDiagnoseVariant:
         session.add(variant)
         session.flush()
         session.add(
-            Sigs(
-                seqrelwhat="-",
+            make_sig(
                 id=1,
                 variant_cui=2,
                 component_cui=1,

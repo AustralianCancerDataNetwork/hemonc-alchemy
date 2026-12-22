@@ -1,9 +1,9 @@
 """Regulatory records survive missing condition and regimen links."""
 
-from sqlalchemy import String, exists, func, literal, or_, select
+from sqlalchemy import exists, func, select
 
 from ....model import Conditions, Indications, Regimens, indications_RegimenLinks
-from ....model.enums import Indications_RegulatorEnum
+from ....model.enums import Indications_RegulatorEnum, Indications_StatusEnum
 from ..coercion import coerce_enum_value
 from ._queries import paginate, search_predicate
 from .read_models import IndicationRecord
@@ -66,17 +66,17 @@ def indication_statement(spec: IndicationSpec = DEFAULT_INDICATION_SPEC):
         statement = statement.where(Indications.regulator.in_(regulators))
     if spec.indication_ids is not None:
         statement = statement.where(Indications.id.in_(spec.indication_ids))
-    if spec.withdrawn_values:
-        statement = statement.where(Indications.withdrawn.in_(spec.withdrawn_values))
+    if spec.withdrawn is not None:
+        statement = statement.where(Indications.withdrawn.is_(spec.withdrawn))
     statuses = tuple(
-        dict.fromkeys(value.strip().lower() for value in spec.statuses if value.strip())
+        dict.fromkeys(
+            coerce_enum_value(Indications_StatusEnum, value, "status")
+            for value in spec.statuses
+            if value.strip()
+        )
     )
     if statuses:
-        # Whole "|"-separated terms, so "metastatic" misses "Non-metastatic".
-        terms = func.lower(literal("|") + Indications.status + "|", type_=String)
-        statement = statement.where(
-            or_(*(terms.contains(f"|{term}|", autoescape=True) for term in statuses))
-        )
+        statement = statement.where(Indications.status.in_(statuses))
     if spec.q:
         statement = statement.where(
             search_predicate(Indications.component, Indications.component_cui, spec.q)

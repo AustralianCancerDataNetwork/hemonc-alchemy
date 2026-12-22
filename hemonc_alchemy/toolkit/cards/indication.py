@@ -1,7 +1,6 @@
 """IndicationCard: one grouped indication with its regulatory action and typed criteria.
 
-Only an explicit ``TRUE`` marker counts as withdrawn; a date marker points at
-an earlier indication and is kept raw.
+``withdrawn`` copies the source boolean.
 """
 
 from __future__ import annotations
@@ -19,9 +18,7 @@ from ..core.indications.grouping import (
 )
 from ..core.indications.loader import load_indication_sources
 from ..core.indications.resolver import (
-    WithdrawnMarker,
     is_withdrawn,
-    withdrawn_marker,
 )
 from ._common import source
 from .model import IndicationCard, SiblingIndication, TypedCriterion
@@ -93,11 +90,6 @@ def indication_card(
         )
     ]
     marker = first.withdrawn_raw
-    if withdrawn_marker(marker) == WithdrawnMarker.OTHER:
-        caveats.append(
-            "The withdrawn field holds a date: it points at an earlier indication "
-            "that was withdrawn and does not withdraw this one."
-        )
     return IndicationCard(
         release=release_info(session, standardiser),
         group_id=group.group_id,

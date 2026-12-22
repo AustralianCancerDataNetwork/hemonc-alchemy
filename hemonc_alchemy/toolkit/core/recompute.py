@@ -191,7 +191,9 @@ def regimen_summaries(session, regimen_cuis: Iterable[int]) -> dict[int, Regimen
         row.regimen_cui: row
         for row in session.execute(
             select(
-                Regimens.regimen_cui, Regimens.variantcount, Regimens.variantcountdate
+                Regimens.regimen_cui,
+                Regimens.variant_count,
+                Regimens.variant_count_date,
             ).where(Regimens.regimen_cui.in_(wanted))
         )
     }
@@ -199,8 +201,8 @@ def regimen_summaries(session, regimen_cuis: Iterable[int]) -> dict[int, Regimen
         cui: RegimenCounts(
             regimen_cui=cui,
             variant_count=int(counts.get(cui, 0)),
-            stored_variant_count=stored[cui].variantcount,
-            stored_variant_count_date=plain_date(stored[cui].variantcountdate),
+            stored_variant_count=stored[cui].variant_count,
+            stored_variant_count_date=plain_date(stored[cui].variant_count_date),
         )
         for cui in wanted
         if cui in stored

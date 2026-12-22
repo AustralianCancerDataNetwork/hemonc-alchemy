@@ -75,6 +75,10 @@ def _drug(session, drug_cui: int, name: str) -> Drugs:
         drug=name,
         investigational=False,
         multiagent=False,
+        class_type="mechanistic",
+        main_class="Test class",
+        ncit="C1",
+        sact="true",
         date_added=_D,
     )
     session.add(drug)
@@ -86,15 +90,14 @@ def _sig(
     session, *, sig_id, variant_cui, drug_cui, route, alldays, **overrides
 ) -> Sigs:
     timing_sequence = overrides.pop("timing_sequence", None)
-    cycle_length_lb = overrides.pop("cycle_length_lb", None)
-    cycle_length_ub = overrides.pop("cycle_length_ub", None)
-    cycle_length_unit = overrides.pop("cycle_length_unit", None)
+    cycle_length_lb = overrides.pop("cycle_length_lb", "NS")
+    cycle_length_ub = overrides.pop("cycle_length_ub", "NS")
+    cycle_length_unit = overrides.pop("cycle_length_unit", "NS")
     phase = overrides.pop("phase", None)
     phase_step = overrides.pop("phase_step", 1)
     component = overrides.pop("component", f"c{drug_cui}")
     assert not overrides
     sig = Sigs(
-        seqrelwhat="-",
         id=sig_id,
         variant_cui=variant_cui,
         component_cui=drug_cui,
@@ -115,6 +118,11 @@ def _sig(
         cycle_length_lb=cycle_length_lb,
         cycle_length_ub=cycle_length_ub,
         cycle_length_unit=cycle_length_unit,
+        doseminnum="NS",
+        dosemaxnum="NS",
+        doseunit="NS",
+        frequency="NS",
+        subcomponent="-",
         date_added=_D,
     )
     session.add(sig)
@@ -192,7 +200,7 @@ class TestBuildScheduleView:
             route="INTRAVENOUS",
             alldays="1",
         )
-        _sig(session, sig_id=2, variant_cui=2, drug_cui=1, route="NS", alldays=None)
+        _sig(session, sig_id=2, variant_cui=2, drug_cui=1, route="NS", alldays="NS")
         session.expire_all()
 
         view = build_schedule_view(variant)

@@ -52,7 +52,7 @@ class DosingInstruction:
     target_level_unit: Sigs_TargetlevelunitEnum | None
     route: Sigs_RouteEnum | None
     frequency: Sigs_FrequencyEnum | None
-    duration_min: str | None
+    duration_min: float | str | None
     duration_max: str | None
     duration_unit: Sigs_DurationunitEnum | None
     raw_all_days: str | None

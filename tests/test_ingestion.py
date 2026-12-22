@@ -387,8 +387,8 @@ def test_child_conversion_obeys_error_policy(database, tmp_path, on_error, quote
         ],
     )
     (tmp_path / "drugs.csv").write_text(
-        "drug,drug_cui,date_added,investigational,multiagent,canmed_major_class_cui\n"
-        '"Example drug",101,2023-06-02,FALSE,FALSE,not-a-number|123\n'
+        "drug,drug_cui,date_added,investigational,multiagent,class_type,main_class,ncit,sact,canmed_major_class_cui\n"
+        '"Example drug",101,2023-06-02,FALSE,FALSE,mechanistic,Test class,C1,TRUE,not-a-number|123\n'
     )
     policy = replace(conversion_policy(), errors=ErrorPolicy(on_error=on_error))
     with Session(engine) as session:

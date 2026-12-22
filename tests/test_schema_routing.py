@@ -2,7 +2,6 @@
 
 from contextlib import ExitStack
 from dataclasses import replace
-from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -148,12 +147,9 @@ def test_composite_child_foreign_keys_are_enforced(schema_target):
     engine, _ = schema_target
     Base.metadata.create_all(engine)
     canonical_key = {"class_1": "REGIMEN", "class_2": "Context", "relationship": "is_a"}
-    affiliation_key = {"aff_no": 1, "pmid": 2, "sequence": 3}
     cases = [
         ("canonicaltriples_class_1_provenance", canonical_key, "class_1_provenance"),
         ("canonicaltriples_class_2_provenance", canonical_key, "class_2_provenance"),
-        ("affiliations_affiliation_europmc", affiliation_key, "affiliation_europmc"),
-        ("affiliations_affiliation_journal", affiliation_key, "affiliation_journal"),
     ]
     with engine.begin() as connection:
         connection.execute(
@@ -164,15 +160,6 @@ def test_composite_child_foreign_keys_are_enforced(schema_target):
                 "in_ohdsi": False,
                 "internal": False,
                 "used_in": "test",
-            },
-        )
-        connection.execute(
-            sa.insert(Base.metadata.tables["primary.affiliations"]),
-            {
-                **affiliation_key,
-                "affiliation_hemonc": "test",
-                "date_added": datetime.fromisoformat("2026-11-07T00:00:00"),
-                "full_name_hemonc": "test",  # column is timezone-naive
             },
         )
         for name, key, value_column in cases:

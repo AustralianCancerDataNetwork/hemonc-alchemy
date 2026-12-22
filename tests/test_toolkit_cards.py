@@ -232,8 +232,8 @@ def test_evidence_card_join_regressions(cards_session):
     attached = {r.result_id: r.study_row_ids for r in card.results}
     # Qualified study name: phase 2 attaches, phase 3 does not.
     assert attached[1] == (1,) and 2 not in attached
-    # NULL CUI matches by name; a known but different CUI never falls back.
-    assert attached[3] == (3,) and 4 not in attached
+    # A known but different CUI never falls back to the name.
+    assert 4 not in attached
     # Two biomarker cohorts of one study stay apart.
     assert attached[5] == (4,) and attached[6] == (5,)
     assert card.pmids == (111, 222, 333)
@@ -258,9 +258,8 @@ def test_indication_card_groups_rows_and_keeps_markers_raw(cards_session):
     assert any(c.kind == "PriorTherapyCriterion" for c in card.criteria)
 
 
-def test_only_true_counts_as_withdrawn(cards_session):
-    explicit = indication_card(cards_session, 4)
-    assert (explicit.withdrawn_raw, explicit.withdrawn) == ("TRUE", True)
-    dated = indication_card(cards_session, 5)
-    assert (dated.withdrawn_raw, dated.withdrawn) == ("2012-08-08", False)
-    assert any("holds a date" in c for c in dated.caveats)
+def test_withdrawn_copies_the_source_flag(cards_session):
+    withdrawn = indication_card(cards_session, 4)
+    assert (withdrawn.withdrawn_raw, withdrawn.withdrawn) == ("TRUE", True)
+    current = indication_card(cards_session, 5)
+    assert (current.withdrawn_raw, current.withdrawn) == ("FALSE", False)

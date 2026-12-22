@@ -6,7 +6,7 @@
         "aff_no": {
           "enum": null,
           "name": "aff_no",
-          "nullable": false,
+          "nullable": true,
           "type": "Integer"
         },
         "affiliation_europmc": {
@@ -33,6 +33,12 @@
           "nullable": false,
           "type": "DateTime"
         },
+        "degree": {
+          "enum": null,
+          "name": "degree",
+          "nullable": true,
+          "type": "String"
+        },
         "full_name_europmc": {
           "enum": null,
           "name": "full_name_europmc",
@@ -44,12 +50,6 @@
           "name": "full_name_hemonc",
           "nullable": false,
           "type": "String"
-        },
-        "person_cui": {
-          "enum": null,
-          "name": "person_cui",
-          "nullable": true,
-          "type": "Integer"
         },
         "pmid": {
           "enum": null,
@@ -96,6 +96,7 @@
       },
       "denormalised_columns": [
         "affiliation_europmc",
+        "affiliation_hemonc",
         "affiliation_journal"
       ],
       "derived_columns": [],
@@ -110,6 +111,11 @@
       "normalised_tables": [
         {
           "column": "affiliation_europmc",
+          "parent": "affiliations",
+          "positional": true
+        },
+        {
+          "column": "affiliation_hemonc",
           "parent": "affiliations",
           "positional": true
         },
@@ -150,7 +156,7 @@
         "aff_no": {
           "enum": null,
           "name": "aff_no",
-          "nullable": false,
+          "nullable": true,
           "type": "Integer"
         },
         "city": {
@@ -252,7 +258,7 @@
         "person_cui": {
           "enum": null,
           "name": "person_cui",
-          "nullable": true,
+          "nullable": false,
           "type": "Integer"
         },
         "pmid": {
@@ -270,7 +276,7 @@
         "role": {
           "enum": "role",
           "name": "role",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "sequence": {
@@ -346,6 +352,16 @@
           "local_column": "pmid",
           "target_column": "pmid",
           "target_table": "inclusions"
+        },
+        {
+          "local_column": "site",
+          "target_column": "site",
+          "target_table": "sites"
+        },
+        {
+          "local_column": "person_cui",
+          "target_column": "person_cui",
+          "target_table": "persons"
         }
       ],
       "source_defined_keys": [],
@@ -428,20 +444,22 @@
           "name": "class_1",
           "tablename": "canonicaltriples",
           "values": [
-            "Regimen",
-            "Procedure",
             "Any concept",
+            "Author",
             "Component",
-            "Study",
-            "Substudy",
-            "Synthetic Regimen",
-            "Regimen Class",
-            "Reference",
             "Component Class",
             "Condition",
             "Context",
+            "Procedure",
+            "Reference",
+            "Regimen",
+            "Regimen Class",
             "Regimen Stub",
-            "Regimen Variant"
+            "Regimen Variant",
+            "Site",
+            "Study",
+            "Substudy",
+            "Synthetic Regimen"
           ]
         }
       },
@@ -705,13 +723,13 @@
           "enum": null,
           "name": "map_type_icd9cm",
           "nullable": true,
-          "type": "String"
+          "type": "Float"
         },
         "map_type_icdo3": {
-          "enum": null,
+          "enum": "map_type_icdo3",
           "name": "map_type_icdo3",
           "nullable": true,
-          "type": "String"
+          "type": "Enum"
         },
         "map_type_icdo3_morph": {
           "enum": null,
@@ -743,22 +761,28 @@
           "nullable": true,
           "type": "Enum"
         },
+        "parent_condition": {
+          "enum": null,
+          "name": "parent_condition",
+          "nullable": false,
+          "type": "String"
+        },
+        "parent_condition_cui": {
+          "enum": null,
+          "name": "parent_condition_cui",
+          "nullable": true,
+          "type": "Integer"
+        },
         "regimens_count": {
           "enum": null,
           "name": "regimens_count",
           "nullable": false,
-          "type": "String"
+          "type": "Integer"
         },
-        "regimenscount": {
+        "regimens_count_date": {
           "enum": null,
-          "name": "regimenscount",
+          "name": "regimens_count_date",
           "nullable": false,
-          "type": "String"
-        },
-        "regimenscountdate": {
-          "enum": null,
-          "name": "regimenscountdate",
-          "nullable": true,
           "type": "DateTime"
         },
         "section": {
@@ -771,18 +795,12 @@
           "enum": null,
           "name": "variants_count",
           "nullable": false,
-          "type": "String"
+          "type": "Integer"
         },
-        "variantscount": {
+        "variants_count_date": {
           "enum": null,
-          "name": "variantscount",
+          "name": "variants_count_date",
           "nullable": false,
-          "type": "String"
-        },
-        "variantscountdate": {
-          "enum": null,
-          "name": "variantscountdate",
-          "nullable": true,
           "type": "DateTime"
         }
       },
@@ -793,7 +811,12 @@
         "map_icdo3_morph",
         "map_oncotree",
         "map_seer",
-        "map_type_icdo3_morph"
+        "map_type_icd10cm",
+        "map_type_icd9cm",
+        "map_type_icdo3",
+        "map_type_icdo3_morph",
+        "map_type_oncotree",
+        "map_type_seer"
       ],
       "derived_columns": [],
       "description": "Table of conditions",
@@ -810,33 +833,34 @@
           "name": "condition_type",
           "tablename": "conditions",
           "values": [
-            "Breast",
             "Classical hematology",
-            "CNS",
-            "Dermatologic",
-            "Endocrine",
-            "Gastrointestinal",
-            "Genitourinary",
-            "Gynecologic",
-            "Head & Neck",
-            "Lymphoid",
-            "Myeloid",
-            "NET",
             "Other",
             "Other hematologic neoplasm",
+            "Lymphoid",
+            "Myeloid",
+            "Endocrine",
+            "Thoracic",
+            "Sarcoma",
+            "Gastrointestinal",
+            "CNS",
+            "Genitourinary",
             "Other neoplasm",
             "Other solid neoplasm",
+            "Dermatologic",
+            "Breast",
+            "Gynecologic",
+            "Head & Neck",
             "Plasma cell",
-            "Sarcoma",
-            "Thoracic"
+            "NET"
           ]
         },
         "map_type_icd10cm": {
           "name": "map_type_icd10cm",
           "tablename": "conditions",
           "values": [
-            "TBD",
-            "exact"
+            "exact",
+            "up",
+            "sideways"
           ]
         },
         "map_type_icd9cm": {
@@ -854,11 +878,8 @@
           "name": "map_type_icdo3",
           "tablename": "conditions",
           "values": [
-            "exact",
-            "down (less-to-more granular)",
-            "up (more-to-less granular)",
-            "sideways (semantic equivalence but not exact)",
-            "(blank)"
+            "up",
+            "exact"
           ]
         },
         "map_type_icdo3_morph": {
@@ -877,9 +898,9 @@
           "tablename": "conditions",
           "values": [
             "exact",
+            "down",
             "up",
-            "sideways",
-            "down"
+            "sideways"
           ]
         },
         "map_type_oncotree": {
@@ -906,8 +927,8 @@
           "name": "map_type_snomed",
           "tablename": "conditions",
           "values": [
-            "up",
             "exact",
+            "up",
             "down"
           ]
         },
@@ -989,7 +1010,32 @@
           "positional": true
         },
         {
+          "column": "map_type_icd10cm",
+          "parent": "conditions",
+          "positional": true
+        },
+        {
+          "column": "map_type_icd9cm",
+          "parent": "conditions",
+          "positional": true
+        },
+        {
+          "column": "map_type_icdo3",
+          "parent": "conditions",
+          "positional": true
+        },
+        {
           "column": "map_type_icdo3_morph",
+          "parent": "conditions",
+          "positional": true
+        },
+        {
+          "column": "map_type_oncotree",
+          "parent": "conditions",
+          "positional": true
+        },
+        {
+          "column": "map_type_seer",
           "parent": "conditions",
           "positional": true
         }
@@ -1018,6 +1064,12 @@
           "nullable": false,
           "type": "String"
         },
+        "context_cui": {
+          "enum": null,
+          "name": "context_cui",
+          "nullable": true,
+          "type": "Integer"
+        },
         "context_pretty": {
           "enum": null,
           "name": "context_pretty",
@@ -1036,17 +1088,17 @@
           "nullable": false,
           "type": "DateTime"
         },
-        "date_last_used": {
-          "enum": null,
-          "name": "date_last_used",
-          "nullable": true,
-          "type": "DateTime"
-        },
         "intent": {
           "enum": "intent",
           "name": "intent",
           "nullable": false,
           "type": "Enum"
+        },
+        "intent_cui": {
+          "enum": null,
+          "name": "intent_cui",
+          "nullable": true,
+          "type": "Integer"
         },
         "phase": {
           "enum": null,
@@ -1112,9 +1164,9 @@
           "tablename": "contexts",
           "values": [
             "Non-curative intent",
-            "Curative intent",
             "Unspecified intent",
             "Not applicable",
+            "Curative intent",
             "Preventive intent"
           ]
         },
@@ -1123,6 +1175,7 @@
           "tablename": "contexts",
           "values": [
             "high-risk",
+            "higher-risk",
             "intermediate-risk",
             "low-risk",
             "lower-risk",
@@ -1230,7 +1283,7 @@
         "class_type": {
           "enum": "class_type",
           "name": "class_type",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "date_added": {
@@ -1266,7 +1319,7 @@
         "main_class": {
           "enum": null,
           "name": "main_class",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "multiagent": {
@@ -1274,6 +1327,18 @@
           "name": "multiagent",
           "nullable": false,
           "type": "Boolean"
+        },
+        "ncit": {
+          "enum": null,
+          "name": "ncit",
+          "nullable": false,
+          "type": "String"
+        },
+        "sact": {
+          "enum": "sact",
+          "name": "sact",
+          "nullable": false,
+          "type": "Enum"
         }
       },
       "denormalised_columns": [
@@ -1286,14 +1351,31 @@
       "derived_columns": [],
       "description": "Table of drug components",
       "enums": {
+        "atc": {
+          "name": "atc",
+          "tablename": "drugs",
+          "values": [
+            "ATC value(s)",
+            "No known ATC code"
+          ]
+        },
         "class_type": {
           "name": "class_type",
           "tablename": "drugs",
           "values": [
             "mechanistic",
-            "biochemical",
             "nonspecific",
+            "biochemical",
             "functional"
+          ]
+        },
+        "sact": {
+          "name": "sact",
+          "tablename": "drugs",
+          "values": [
+            "TRUE",
+            "FALSE",
+            "Unverified"
           ]
         }
       },
@@ -1793,7 +1875,8 @@
             "Phase 3 LRACT",
             "Phase 3 classical hematology",
             "Clinical practice guideline",
-            "Phase 3 GVHD"
+            "Phase 3 GVHD",
+            "non-Phase 3 with update in high-impact journal"
           ]
         }
       },
@@ -1911,8 +1994,20 @@
           "type": "Boolean"
         },
         "age": {
-          "enum": null,
+          "enum": "age",
           "name": "age",
+          "nullable": true,
+          "type": "Enum"
+        },
+        "age_lb": {
+          "enum": null,
+          "name": "age_lb",
+          "nullable": true,
+          "type": "Integer"
+        },
+        "age_ub": {
+          "enum": null,
+          "name": "age_ub",
           "nullable": true,
           "type": "String"
         },
@@ -1947,16 +2042,16 @@
           "type": "Enum"
         },
         "biomarker3": {
-          "enum": null,
+          "enum": "biomarker3",
           "name": "biomarker3",
           "nullable": true,
-          "type": "String"
+          "type": "Enum"
         },
         "biomarker3_finding": {
-          "enum": null,
+          "enum": "biomarker3_finding",
           "name": "biomarker3_finding",
           "nullable": true,
-          "type": "String"
+          "type": "Enum"
         },
         "biomarker3_type": {
           "enum": "biomarker3_type",
@@ -1994,6 +2089,12 @@
           "nullable": true,
           "type": "Enum"
         },
+        "clinical_phenotype": {
+          "enum": null,
+          "name": "clinical_phenotype",
+          "nullable": true,
+          "type": "String"
+        },
         "component": {
           "enum": null,
           "name": "component",
@@ -2003,7 +2104,7 @@
         "component_cui": {
           "enum": null,
           "name": "component_cui",
-          "nullable": true,
+          "nullable": false,
           "type": "Integer"
         },
         "condition": {
@@ -2036,11 +2137,11 @@
           "nullable": false,
           "type": "DateTime"
         },
-        "demographics": {
-          "enum": null,
-          "name": "demographics",
+        "disease_duration": {
+          "enum": "disease_duration",
+          "name": "disease_duration",
           "nullable": true,
-          "type": "String"
+          "type": "Enum"
         },
         "exposure_phenotype": {
           "enum": "exposure_phenotype",
@@ -2054,11 +2155,23 @@
           "nullable": false,
           "type": "Boolean"
         },
+        "grade": {
+          "enum": "grade",
+          "name": "grade",
+          "nullable": true,
+          "type": "Enum"
+        },
         "ineligibility": {
           "enum": null,
           "name": "ineligibility",
           "nullable": true,
           "type": "String"
+        },
+        "menopausal_status": {
+          "enum": "menopausal_status",
+          "name": "menopausal_status",
+          "nullable": true,
+          "type": "Enum"
         },
         "note": {
           "enum": "note",
@@ -2079,10 +2192,10 @@
           "type": "Text"
         },
         "prior_therapy_negation": {
-          "enum": null,
+          "enum": "prior_therapy_negation",
           "name": "prior_therapy_negation",
           "nullable": true,
-          "type": "String"
+          "type": "Enum"
         },
         "prior_therapy_setting": {
           "enum": null,
@@ -2106,6 +2219,12 @@
           "enum": "regulator",
           "name": "regulator",
           "nullable": false,
+          "type": "Enum"
+        },
+        "resectability": {
+          "enum": "resectability",
+          "name": "resectability",
+          "nullable": true,
           "type": "Enum"
         },
         "response_contingency": {
@@ -2136,13 +2255,13 @@
           "enum": null,
           "name": "stage_or_status",
           "nullable": true,
-          "type": "String"
+          "type": "Float"
         },
         "status": {
-          "enum": null,
+          "enum": "status",
           "name": "status",
           "nullable": true,
-          "type": "String"
+          "type": "Enum"
         },
         "string": {
           "enum": null,
@@ -2165,7 +2284,7 @@
         "study_yn": {
           "enum": null,
           "name": "study_yn",
-          "nullable": true,
+          "nullable": false,
           "type": "Boolean"
         },
         "substudy": {
@@ -2184,11 +2303,23 @@
           "enum": null,
           "name": "temp",
           "nullable": true,
-          "type": "String"
+          "type": "Float"
         },
         "time_contingency": {
           "enum": null,
           "name": "time_contingency",
+          "nullable": true,
+          "type": "String"
+        },
+        "weight": {
+          "enum": null,
+          "name": "weight",
+          "nullable": true,
+          "type": "String"
+        },
+        "weight_unit": {
+          "enum": null,
+          "name": "weight_unit",
           "nullable": true,
           "type": "String"
         },
@@ -2202,37 +2333,40 @@
           "enum": null,
           "name": "withdrawn",
           "nullable": false,
-          "type": "String"
+          "type": "Boolean"
+        },
+        "withdrawn_reference_date": {
+          "enum": null,
+          "name": "withdrawn_reference_date",
+          "nullable": true,
+          "type": "DateTime"
         }
       },
       "denormalised_columns": [
-        "biomarker2",
-        "biomarker2_finding",
-        "biomarker2_type",
-        "biomarker3",
-        "biomarker3_finding",
-        "biomarker3_type",
-        "biomarker4",
-        "biomarker4_finding",
-        "biomarker4_type",
-        "biomarker_type",
+        "clinical_phenotype",
         "context",
-        "demographics",
         "prior_therapy_negation",
         "prior_therapy_setting",
-        "regimen",
-        "regimen_cui",
         "response_contingency",
         "risk_stratification"
       ],
       "derived_columns": [],
       "description": "Table of regulatory indications",
       "enums": {
+        "age": {
+          "name": "age",
+          "tablename": "indications",
+          "values": [
+            "adult",
+            "any",
+            "pediatric",
+            "adolescent"
+          ]
+        },
         "age_unit": {
           "name": "age_unit",
           "tablename": "indications",
           "values": [
-            "unspecified",
             "year",
             "month"
           ]
@@ -2248,6 +2382,7 @@
             "ALK",
             "CD19",
             "KRAS",
+            "RAS",
             "BCL2",
             "PD-L1",
             "CLDN18.2"
@@ -2260,9 +2395,9 @@
             "negative",
             "positive",
             "wild-type",
-            "negative (ICH 0, 1HC1+ or IHC2+/ISH-)",
-            "CPS at least 5",
-            "CPS at least 1",
+            "negative (IHC 0, IHC1+ or IHC2+/ISH-)",
+            "CPS >=5",
+            "CPS >=1",
             "low (IHC 1+ or IHC 2+/ISH-) or ultralow (IHC 0 with membrane staining)"
           ]
         },
@@ -2271,25 +2406,42 @@
           "tablename": "indications",
           "values": [
             "Protein",
-            "Gene"
+            "Gene",
+            "Gene family"
+          ]
+        },
+        "biomarker3": {
+          "name": "biomarker3",
+          "tablename": "indications",
+          "values": [
+            "Ki-67",
+            "PIK3CA",
+            "HER2",
+            "EGFR",
+            "ESR1",
+            "HR",
+            "ROS1"
           ]
         },
         "biomarker3_finding": {
           "name": "biomarker3_finding",
           "tablename": "indications",
           "values": [
-            "Positive",
-            "Negative",
-            "HGVS nomenclature",
-            "[more to come]"
+            ">20%",
+            "mutated",
+            "negative",
+            "wild-type",
+            "positive",
+            "activating mutation"
           ]
         },
         "biomarker3_type": {
           "name": "biomarker3_type",
           "tablename": "indications",
           "values": [
+            "Protein",
             "Gene",
-            "Protein"
+            "Protein family"
           ]
         },
         "biomarker4": {
@@ -2304,11 +2456,11 @@
           "name": "biomarker4_finding",
           "tablename": "indications",
           "values": [
-            "TIL at least 1%",
+            "TIL >=1%",
             "positive",
             "wild-type",
-            "CPS at least 10%",
-            "CPS at least 10"
+            "CPS >=10",
+            "CPS >=10%"
           ]
         },
         "biomarker4_type": {
@@ -2338,30 +2490,76 @@
             "Protein",
             "Chromosome",
             "Tracer",
+            "Gene family",
             "Virus"
+          ]
+        },
+        "disease_duration": {
+          "name": "disease_duration",
+          "tablename": "indications",
+          "values": [
+            "Chronic",
+            "Persistent",
+            ">=6 months",
+            "Acute"
           ]
         },
         "exposure_phenotype": {
           "name": "exposure_phenotype",
           "tablename": "indications",
           "values": [
-            "Castrate-resistant",
-            "Castrate-sensitive",
+            "APMR",
+            "APMN/APMS",
+            "EGFR TKI-na\u00efve",
             "Platinum-resistant",
             "Platinum-sensitive",
-            "castrate-sensitive",
-            "Recurrent",
-            "Metastatic",
-            "Chemotherapy-sensitive"
+            "Radioactive iodine-refractory",
+            "BCG vaccine-na\u00efve",
+            "JAKi-na\u00efve",
+            "Interferon alfa-refractory",
+            "Steroid-refractory",
+            "Endocrine therapy-na\u00efve",
+            "Chemotherapy-sensitive",
+            "BCG vaccine-refractory"
+          ]
+        },
+        "grade": {
+          "name": "grade",
+          "tablename": "indications",
+          "values": [
+            "low-grade",
+            "well-differentiated",
+            "moderately-differentiated",
+            "grade 1 to 3a",
+            "high-grade"
+          ]
+        },
+        "menopausal_status": {
+          "name": "menopausal_status",
+          "tablename": "indications",
+          "values": [
+            "postmenopausal",
+            "premenopausal",
+            "perimenopausal"
           ]
         },
         "note": {
           "name": "note",
           "tablename": "indications",
           "values": [
-            "No linked condition",
+            "Limited information",
             "To be dissected",
             "No month/year information"
+          ]
+        },
+        "prior_therapy_negation": {
+          "name": "prior_therapy_negation",
+          "tablename": "indications",
+          "values": [
+            "FALSE",
+            "TRUE",
+            "TRUE AND FALSE",
+            "FALSE AND FALSE AND TRUE"
           ]
         },
         "regulator": {
@@ -2369,11 +2567,19 @@
           "tablename": "indications",
           "values": [
             "FDA",
-            "PMDA",
             "EMA",
             "HC",
+            "PMDA",
             "MFDS",
             "NMPA"
+          ]
+        },
+        "resectability": {
+          "name": "resectability",
+          "tablename": "indications",
+          "values": [
+            "Unresectable",
+            "Resectable"
           ]
         },
         "sex": {
@@ -2382,6 +2588,33 @@
           "values": [
             "male",
             "female"
+          ]
+        },
+        "status": {
+          "name": "status",
+          "tablename": "indications",
+          "values": [
+            "Recurrent",
+            "Refractory",
+            "Relapsed",
+            "Persistent",
+            "Progressive",
+            "First relapse",
+            "CR1 with MRD >=0.1%",
+            "CR2 with MRD >=0.1%",
+            "Locally recurrent",
+            "CR1",
+            "Resistant",
+            "Local relapse",
+            "Second or later relapse"
+          ]
+        },
+        "weight_unit": {
+          "name": "weight_unit",
+          "tablename": "indications",
+          "values": [
+            "kg",
+            "(blank)"
           ]
         }
       },
@@ -2431,62 +2664,12 @@
       ],
       "normalised_tables": [
         {
-          "column": "biomarker2",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker2_finding",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker2_type",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker3",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker3_finding",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker3_type",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker4",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker4_finding",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker4_type",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "biomarker_type",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "context",
+          "column": "clinical_phenotype",
           "parent": "indications",
           "positional": true
         },
         {
-          "column": "demographics",
+          "column": "context",
           "parent": "indications",
           "positional": true
         },
@@ -2499,16 +2682,6 @@
           "column": "prior_therapy_setting",
           "parent": "indications",
           "positional": true
-        },
-        {
-          "column": "regimen",
-          "parent": "indications",
-          "positional": false
-        },
-        {
-          "column": "regimen_cui",
-          "parent": "indications",
-          "positional": false
         },
         {
           "column": "response_contingency",
@@ -2540,17 +2713,10 @@
         "substudy"
       ],
       "raw_date_columns": [
-        "date"
+        "date",
+        "withdrawn_reference_date"
       ],
-      "soft_m2m_relationships": [
-        {
-          "local_table": "indications",
-          "map_column": "regimen_cui",
-          "map_table": "indications_regimen_cui",
-          "target_column": "regimen_cui",
-          "target_table": "regimens"
-        }
-      ],
+      "soft_m2m_relationships": [],
       "soft_relationships": [
         {
           "local_column": "condition",
@@ -2561,6 +2727,11 @@
           "local_column": "condition_cui",
           "target_column": "condition_cui",
           "target_table": "conditions"
+        },
+        {
+          "local_column": "regimen_cui",
+          "target_column": "regimen_cui",
+          "target_table": "regimens"
         }
       ],
       "source_defined_keys": [],
@@ -2647,12 +2818,6 @@
           "nullable": false,
           "type": "String"
         },
-        "country": {
-          "enum": null,
-          "name": "country",
-          "nullable": true,
-          "type": "String"
-        },
         "date_added": {
           "enum": null,
           "name": "date_added",
@@ -2716,7 +2881,7 @@
         "person_cui": {
           "enum": null,
           "name": "person_cui",
-          "nullable": true,
+          "nullable": false,
           "type": "Integer"
         },
         "ph3_studies": {
@@ -2741,7 +2906,7 @@
           "enum": null,
           "name": "site",
           "nullable": false,
-          "type": "String"
+          "type": "Text"
         },
         "study_groups": {
           "enum": null,
@@ -2777,7 +2942,6 @@
       "denormalised_columns": [
         "condition_types",
         "conditions",
-        "country",
         "location",
         "orcid",
         "site",
@@ -2795,6 +2959,7 @@
             "Not yet determined",
             "Woman",
             "Could not be determined",
+            "Nonbinary",
             "UNKNOWN"
           ]
         },
@@ -2837,11 +3002,6 @@
           "positional": true
         },
         {
-          "column": "country",
-          "parent": "persons",
-          "positional": true
-        },
-        {
           "column": "location",
           "parent": "persons",
           "positional": true
@@ -2873,9 +3033,20 @@
         "person_cui"
       ],
       "raw_date_columns": [],
-      "soft_m2m_relationships": [],
+      "soft_m2m_relationships": [
+        {
+          "local_table": "persons",
+          "map_column": "site",
+          "map_table": "persons_site",
+          "target_column": "site",
+          "target_table": "sites"
+        }
+      ],
       "soft_relationships": [],
-      "source_defined_keys": [],
+      "source_defined_keys": [
+        "name",
+        "person_cui"
+      ],
       "source_filename": "persons.csv",
       "source_name": "persons",
       "use_surrogate_pk": true
@@ -3000,13 +3171,13 @@
         "journal_cui": {
           "enum": null,
           "name": "journal_cui",
-          "nullable": true,
+          "nullable": false,
           "type": "Integer"
         },
         "pmcid": {
           "enum": null,
           "name": "pmcid",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "pmid": {
@@ -3117,18 +3288,22 @@
           "tablename": "refs",
           "values": [
             "Biomarker analysis",
+            "Classification",
+            "Correlative",
             "Guideline",
             "HRQoL analysis",
+            "Meta-analysis",
             "Pooled HRQoL analysis",
-            "Pooled PRO analysis",
             "Pooled subgroup analysis",
             "Pooled update",
             "Post-hoc analysis",
             "Primary",
-            "PRO analysis",
             "Propensity score analysis",
             "Q-TWiST analysis",
+            "Registry",
+            "Response criteria",
             "Review",
+            "Risk stratification",
             "Safety analysis",
             "Subgroup analysis",
             "Toxicity analysis",
@@ -3141,7 +3316,7 @@
       "kind": "content",
       "maturity": "prod",
       "name": "refs",
-      "natural_key_has_duplicates": true,
+      "natural_key_has_duplicates": false,
       "normalisation_groups": [],
       "normalised_tables": [
         {
@@ -3286,15 +3461,15 @@
           "nullable": true,
           "type": "Float"
         },
-        "variantcount": {
+        "variant_count": {
           "enum": null,
-          "name": "variantcount",
+          "name": "variant_count",
           "nullable": false,
           "type": "Integer"
         },
-        "variantcountdate": {
+        "variant_count_date": {
           "enum": null,
-          "name": "variantcountdate",
+          "name": "variant_count_date",
           "nullable": false,
           "type": "DateTime"
         }
@@ -3328,7 +3503,7 @@
             "non-Phase 3 RCT (registrational)",
             "Early-stage non-randomized trial (registrational)",
             "No supporting evidence",
-            "Expert opinion",
+            "Unspecified",
             "Late-stage non-randomized trial",
             "Late-stage non-randomized trial (registrational)"
           ]
@@ -3466,7 +3641,7 @@
         "alldays": {
           "enum": null,
           "name": "alldays",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "class_field": {
@@ -3496,19 +3671,19 @@
         "cycle_length_lb": {
           "enum": null,
           "name": "cycle_length_lb",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "cycle_length_ub": {
           "enum": null,
           "name": "cycle_length_ub",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "cycle_length_unit": {
           "enum": "cycle_length_unit",
           "name": "cycle_length_unit",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "cyclesigs": {
@@ -3556,19 +3731,19 @@
         "dosemaxnum": {
           "enum": null,
           "name": "dosemaxnum",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "doseminnum": {
           "enum": null,
           "name": "doseminnum",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "doseunit": {
           "enum": null,
           "name": "doseunit",
-          "nullable": true,
+          "nullable": false,
           "type": "String"
         },
         "doseunit_cui": {
@@ -3587,7 +3762,7 @@
           "enum": null,
           "name": "durationminnum",
           "nullable": true,
-          "type": "String"
+          "type": "Float"
         },
         "durationunit": {
           "enum": "durationunit",
@@ -3604,7 +3779,7 @@
         "frequency": {
           "enum": "frequency",
           "name": "frequency",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "frequency_cui": {
@@ -3652,7 +3827,7 @@
         "route": {
           "enum": "route",
           "name": "route",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "route_cui": {
@@ -3661,27 +3836,33 @@
           "nullable": true,
           "type": "Integer"
         },
-        "seqrel": {
+        "seq_rel": {
           "enum": null,
-          "name": "seqrel",
+          "name": "seq_rel",
           "nullable": true,
           "type": "String"
         },
-        "seqrelwhat": {
+        "seq_rel_what": {
           "enum": null,
-          "name": "seqrelwhat",
+          "name": "seq_rel_what",
           "nullable": false,
           "type": "String"
         },
-        "seqrelwhen": {
+        "seq_rel_what_modifier": {
+          "enum": "seq_rel_what_modifier",
+          "name": "seq_rel_what_modifier",
+          "nullable": true,
+          "type": "Enum"
+        },
+        "seq_rel_when": {
           "enum": null,
-          "name": "seqrelwhen",
+          "name": "seq_rel_when",
           "nullable": true,
           "type": "String"
         },
-        "seqrelwhenunit": {
+        "seq_rel_when_unit": {
           "enum": null,
-          "name": "seqrelwhenunit",
+          "name": "seq_rel_when_unit",
           "nullable": true,
           "type": "String"
         },
@@ -3706,7 +3887,7 @@
         "subcomponent": {
           "enum": "subcomponent",
           "name": "subcomponent",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "subcomponent_cui": {
@@ -3777,9 +3958,10 @@
         }
       },
       "denormalised_columns": [
-        "seqrel",
-        "seqrelwhen",
-        "seqrelwhenunit",
+        "seq_rel",
+        "seq_rel_what",
+        "seq_rel_when",
+        "seq_rel_when_unit",
         "study"
       ],
       "derived_columns": [],
@@ -3836,7 +4018,6 @@
             "minute",
             "day",
             "hour",
-            "NS",
             "second"
           ]
         },
@@ -3846,12 +4027,12 @@
           "values": [
             "once",
             "once per day",
+            "NS",
             "continuous",
             "every 12 hours",
             "twice per day",
             "three times per day",
             "daily NOS",
-            "NS",
             "four times per day",
             "every 6 hours",
             "every 4 hours",
@@ -3868,19 +4049,18 @@
           "values": [
             "Induction",
             "Consolidation",
-            "Perioperative",
             "Neoadjuvant",
             "Adjuvant",
             "Maintenance",
+            "Early intensification",
+            "Late intensification",
             "Definitive",
             "Pre-definitive",
             "Post-definitive",
             "Concurrent",
-            "Late intensification",
             "Pre-phase",
             "Continuation",
-            "Interim maintenance",
-            "Pre-Definitive"
+            "Interim maintenance"
           ]
         },
         "route": {
@@ -3889,16 +4069,63 @@
           "values": [
             "Intravenous",
             "Oral",
+            "NS",
             "Subcutaneous",
             "Intramuscular",
             "Intrathecal",
-            "NS",
             "Topical",
+            "Intra-arterial",
             "by scarification",
             "Intravesical",
             "Inhalation",
-            "Intracavitary",
-            "Intra-arterial"
+            "Intracavitary"
+          ]
+        },
+        "seq_rel": {
+          "name": "seq_rel",
+          "tablename": "sigs",
+          "values": [
+            "after",
+            "before",
+            "halfway through",
+            "immediately after",
+            "immediately before",
+            "not with",
+            "with",
+            "(blank)"
+          ]
+        },
+        "seq_rel_what_modifier": {
+          "name": "seq_rel_what_modifier",
+          "tablename": "sigs",
+          "values": [
+            "completion",
+            "last dose",
+            "first dose",
+            "Cycle 1",
+            "on day 2",
+            "day 1",
+            "complex",
+            "start",
+            "on day when elotuzumab is administered",
+            "doses 1 and 2",
+            "repeat for those at risk of tumor lysis or with history of reaction",
+            "doses 1 to 3",
+            "first 2 infusions only",
+            "reduced to lower doses if initial infusions well-tolerated",
+            "reduced or omitted if initial infusions well-tolerated",
+            "initiation"
+          ]
+        },
+        "seq_rel_when_unit": {
+          "name": "seq_rel_when_unit",
+          "tablename": "sigs",
+          "values": [
+            "minute",
+            "hour",
+            "day",
+            "week",
+            "(blank)"
           ]
         },
         "sequence": {
@@ -3909,8 +4136,7 @@
             "first",
             "second",
             "third",
-            "last",
-            "prior to infusions"
+            "last"
           ]
         },
         "step_number": {
@@ -3960,7 +4186,8 @@
             "mcg/L",
             "mg",
             "aPTT",
-            "mg/L"
+            "mg/L",
+            "percent"
           ]
         }
       },
@@ -3972,17 +4199,22 @@
       "normalisation_groups": [],
       "normalised_tables": [
         {
-          "column": "seqrel",
+          "column": "seq_rel",
           "parent": "sigs",
           "positional": true
         },
         {
-          "column": "seqrelwhen",
+          "column": "seq_rel_what",
           "parent": "sigs",
           "positional": true
         },
         {
-          "column": "seqrelwhenunit",
+          "column": "seq_rel_when",
+          "parent": "sigs",
+          "positional": true
+        },
+        {
+          "column": "seq_rel_when_unit",
           "parent": "sigs",
           "positional": true
         },
@@ -4026,18 +4258,191 @@
     },
     "sites": {
       "chains": [],
-      "columns": {},
-      "denormalised_columns": [],
+      "columns": {
+        "city": {
+          "enum": null,
+          "name": "city",
+          "nullable": true,
+          "type": "String"
+        },
+        "city_cui": {
+          "enum": null,
+          "name": "city_cui",
+          "nullable": true,
+          "type": "Integer"
+        },
+        "count": {
+          "enum": null,
+          "name": "count",
+          "nullable": true,
+          "type": "Integer"
+        },
+        "country": {
+          "enum": null,
+          "name": "country",
+          "nullable": true,
+          "type": "String"
+        },
+        "country_cui": {
+          "enum": null,
+          "name": "country_cui",
+          "nullable": true,
+          "type": "Integer"
+        },
+        "date_added": {
+          "enum": null,
+          "name": "date_added",
+          "nullable": false,
+          "type": "DateTime"
+        },
+        "designation": {
+          "enum": "designation",
+          "name": "designation",
+          "nullable": true,
+          "type": "Enum"
+        },
+        "flag": {
+          "enum": null,
+          "name": "flag",
+          "nullable": true,
+          "type": "Float"
+        },
+        "openalex_id": {
+          "enum": null,
+          "name": "openalex_id",
+          "nullable": true,
+          "type": "String"
+        },
+        "region": {
+          "enum": null,
+          "name": "region",
+          "nullable": true,
+          "type": "String"
+        },
+        "ror_city": {
+          "enum": null,
+          "name": "ror_city",
+          "nullable": true,
+          "type": "String"
+        },
+        "ror_country": {
+          "enum": null,
+          "name": "ror_country",
+          "nullable": true,
+          "type": "String"
+        },
+        "ror_id": {
+          "enum": null,
+          "name": "ror_id",
+          "nullable": true,
+          "type": "String"
+        },
+        "ror_name": {
+          "enum": null,
+          "name": "ror_name",
+          "nullable": true,
+          "type": "String"
+        },
+        "site": {
+          "enum": null,
+          "name": "site",
+          "nullable": false,
+          "type": "String"
+        },
+        "site_cui": {
+          "enum": null,
+          "name": "site_cui",
+          "nullable": true,
+          "type": "Integer"
+        },
+        "site_type": {
+          "enum": "site_type",
+          "name": "site_type",
+          "nullable": true,
+          "type": "Enum"
+        },
+        "valid": {
+          "enum": null,
+          "name": "valid",
+          "nullable": true,
+          "type": "Boolean"
+        }
+      },
+      "denormalised_columns": [
+        "city",
+        "country",
+        "region",
+        "ror_city",
+        "ror_country"
+      ],
       "derived_columns": [],
       "description": "Table of sites (valid and under curation)",
-      "enums": {},
+      "enums": {
+        "designation": {
+          "name": "designation",
+          "tablename": "sites",
+          "values": [
+            "NCI-CCC",
+            "Flagship",
+            "National center",
+            "OECI-CCC",
+            "NCI-CC"
+          ]
+        },
+        "site_type": {
+          "name": "site_type",
+          "tablename": "sites",
+          "values": [
+            "Not applicable",
+            "AMC - Cancer",
+            "AMC",
+            "Pharmaceutical industry",
+            "PLHA",
+            "Government",
+            "University",
+            "Cooperative group",
+            "CP",
+            "AMC - Pediatric hospital",
+            "NGO",
+            "CRO",
+            "Reference lab",
+            "SMO"
+          ]
+        }
+      },
       "identity_keys": [],
       "kind": "lookup",
       "maturity": "prod-",
       "name": "sites",
       "natural_key_has_duplicates": false,
       "normalisation_groups": [],
-      "normalised_tables": [],
+      "normalised_tables": [
+        {
+          "column": "city",
+          "parent": "sites",
+          "positional": true
+        },
+        {
+          "column": "country",
+          "parent": "sites",
+          "positional": true
+        },
+        {
+          "column": "region",
+          "parent": "sites",
+          "positional": true
+        },
+        {
+          "column": "ror_city",
+          "parent": "sites",
+          "positional": true
+        },
+        {
+          "column": "ror_country",
+          "parent": "sites",
+          "positional": true
+        }
+      ],
       "opaque_columns": [],
       "pk_columns": [
         "site"
@@ -4045,8 +4450,10 @@
       "raw_date_columns": [],
       "soft_m2m_relationships": [],
       "soft_relationships": [],
-      "source_defined_keys": [],
-      "source_filename": null,
+      "source_defined_keys": [
+        "site"
+      ],
+      "source_filename": "sites.csv",
       "source_name": "sites",
       "use_surrogate_pk": true
     },
@@ -4058,6 +4465,12 @@
           "name": "biomarker_finding",
           "nullable": true,
           "type": "String"
+        },
+        "carp": {
+          "enum": null,
+          "name": "carp",
+          "nullable": true,
+          "type": "Boolean"
         },
         "condition": {
           "enum": null,
@@ -4076,6 +4489,12 @@
           "name": "date_added",
           "nullable": false,
           "type": "DateTime"
+        },
+        "earp": {
+          "enum": null,
+          "name": "earp",
+          "nullable": true,
+          "type": "Boolean"
         },
         "end": {
           "enum": null,
@@ -4170,7 +4589,7 @@
         "study_design": {
           "enum": "study_design",
           "name": "study_design",
-          "nullable": true,
+          "nullable": false,
           "type": "Enum"
         },
         "study_design_imputed": {
@@ -4229,12 +4648,11 @@
           "tablename": "studies",
           "values": [
             "Not applicable",
+            "Unspecified intent",
             "Non-curative intent",
             "Curative intent",
-            "Unspecified intent",
             "Mixed intent",
-            "Preventive intent",
-            "Mixed"
+            "Preventive intent"
           ]
         },
         "phase": {
@@ -4309,6 +4727,7 @@
             "jRCTs",
             "ANZCTR",
             "Japanese Clinical Trials Registry",
+            "HAREC Clinical Trial Registry",
             "RPCEC",
             "National Medical Research Register of Malaysia"
           ]
@@ -4333,12 +4752,13 @@
           "values": [
             "Non-randomized",
             "Escalation",
+            "CBD",
             "Out-of-class switch",
             "Mixed",
             "In-class switch",
-            "CBD",
             "De-escalation",
-            "Other"
+            "Other",
+            "Response-adapted"
           ]
         }
       },
@@ -4527,6 +4947,12 @@
           "nullable": true,
           "type": "Enum"
         },
+        "endpoint_group": {
+          "enum": null,
+          "name": "endpoint_group",
+          "nullable": true,
+          "type": "String"
+        },
         "endpoint_type": {
           "enum": "endpoint_type",
           "name": "endpoint_type",
@@ -4568,6 +4994,12 @@
           "name": "intent",
           "nullable": false,
           "type": "Enum"
+        },
+        "landmark_event": {
+          "enum": null,
+          "name": "landmark_event",
+          "nullable": true,
+          "type": "String"
         },
         "landmark_num": {
           "enum": null,
@@ -4668,7 +5100,7 @@
         "study_cui": {
           "enum": null,
           "name": "study_cui",
-          "nullable": true,
+          "nullable": false,
           "type": "Integer"
         },
         "substudy": {
@@ -4728,21 +5160,31 @@
           "values": [
             "time-to-event",
             "rate",
-            "landmark",
             "other",
             "Could not be determined",
+            "landmark",
             "pharmacology",
             "time-to-median event"
+          ]
+        },
+        "endpoint_group": {
+          "name": "endpoint_group",
+          "tablename": "study_results",
+          "values": [
+            "ITT",
+            "per protocol",
+            "subgroup (with descriptor)",
+            "(blank - more to be defined)"
           ]
         },
         "endpoint_type": {
           "name": "endpoint_type",
           "tablename": "study_results",
           "values": [
-            "Undesignated",
-            "Secondary",
             "Primary",
-            "Co-primary"
+            "Co-primary",
+            "Undesignated",
+            "Secondary"
           ]
         },
         "intent": {
@@ -4762,8 +5204,8 @@
           "values": [
             "years",
             "weeks",
-            "months",
             "days",
+            "months",
             "cycles"
           ]
         },
@@ -4772,11 +5214,14 @@
           "tablename": "study_results",
           "values": [
             "months",
-            "rate",
             "weeks",
+            "rate",
             "days",
             "years",
-            "NYR"
+            "mo",
+            "d",
+            "y",
+            "wk"
           ]
         },
         "p_value": {
@@ -4795,14 +5240,15 @@
           "values": [
             "HR",
             "Not applicable",
-            "sHR",
             "aHR",
+            "sHR",
             "RR",
-            "RMST",
             "OR",
-            "RMST:",
+            "RMST",
             "aOR",
-            "RMST24:"
+            "RMST24",
+            "RMST difference",
+            "RMST ratio"
           ]
         }
       },
@@ -5152,9 +5598,9 @@
           "tablename": "variantblob",
           "values": [
             "header",
-            "body.top",
+            "body_top",
             "body",
-            "body.bottom"
+            "body_bottom"
           ]
         },
         "chunk_type": {
@@ -5307,7 +5753,7 @@
         "regimen_cui": {
           "enum": null,
           "name": "regimen_cui",
-          "nullable": true,
+          "nullable": false,
           "type": "Integer"
         },
         "routes": {

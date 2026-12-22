@@ -55,7 +55,7 @@ _REAL_DATA_DIR = Path(os.environ.get("HEMONC_DATA_DIR", "data/Tables"))
     [
         (
             Sigs,
-            [1688, 1689, 8876, 8877],
+            [1721, 1722, 8962, 8963],
             [
                 {"GELTAMO-2006", "ORCHARRD", "SHEBA-07-4466-AN-CTIL"},
                 {"ORCHARRD", "SHEBA-07-4466-AN-CTIL"},
@@ -110,7 +110,7 @@ def test_reference_semicolon_names_are_scalar_and_keep_their_cuis(tmp_path):
         rows = list(csv.reader(handle))
     with (tmp_path / "refs.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerows([rows[0], rows[1954]])
+        writer.writerows([rows[0], rows[8677]])
     engine = create_default_hemonc_engine("sqlite:///:memory:")
     Base.metadata.create_all(
         engine,

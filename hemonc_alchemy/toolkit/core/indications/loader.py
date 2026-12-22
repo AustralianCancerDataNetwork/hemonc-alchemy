@@ -9,8 +9,8 @@ from sqlalchemy import select
 from ....model import (
     Indications,
     indications_BiomarkerSlots,
+    indications_Clinical_phenotypeMap,
     indications_ContextMap,
-    indications_DemographicsMap,
     indications_Prior_therapy_negationMap,
     indications_Prior_therapy_settingMap,
     indications_RegimenLinks,
@@ -53,7 +53,7 @@ class IndicationSource:
     sex: str | None = None
     accelerated: bool = False
     context: tuple[str, ...] = ()
-    demographics: tuple[str, ...] = ()
+    clinical_phenotype: tuple[str, ...] = ()
     prior_therapy_setting: tuple[str, ...] = ()
     prior_therapy_negation: tuple[str, ...] = ()
     response_contingency: tuple[str, ...] = ()
@@ -74,7 +74,7 @@ def _load_child_values(
     child_values = {}
     for table, attribute in (
         (indications_ContextMap, "context"),
-        (indications_DemographicsMap, "demographics"),
+        (indications_Clinical_phenotypeMap, "clinical_phenotype"),
         (indications_Prior_therapy_settingMap, "prior_therapy_setting"),
         (indications_Prior_therapy_negationMap, "prior_therapy_negation"),
         (indications_Response_contingencyMap, "response_contingency"),
@@ -86,7 +86,9 @@ def _load_child_values(
             .where(table.parent_id.in_(ids))
             .order_by(table.parent_id, column)
         ):
-            child_values.setdefault((parent_id, attribute), []).append(str(value))
+            child_values.setdefault((parent_id, attribute), []).append(
+                str(getattr(value, "value", value))
+            )
     return child_values
 
 
@@ -195,7 +197,7 @@ def load_indication_sources(
                 str(getattr(row["regulator"], "value", row["regulator"]))
                 if row["regulator"] is not None
                 else "",
-                row["withdrawn"],
+                "TRUE" if row["withdrawn"] else "FALSE",
                 tuple(slots),
                 tuple(
                     link.code
@@ -215,7 +217,7 @@ def load_indication_sources(
                     tuple(child_values.get((row.id, attribute), ()))
                     for attribute in (
                         "context",
-                        "demographics",
+                        "clinical_phenotype",
                         "prior_therapy_setting",
                         "prior_therapy_negation",
                         "response_contingency",

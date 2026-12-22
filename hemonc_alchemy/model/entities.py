@@ -36,7 +36,9 @@ from .enums import (
     Conditions_SectionEnum,
     Contexts_IntentEnum,
     Contexts_Risk_stratificationEnum,
+    Drugs_AtcEnum,
     Drugs_Class_typeEnum,
+    Drugs_SactEnum,
     Exclusions_Rev1Enum,
     Exclusions_Rev2Enum,
     HemoncClasses_Class_typeEnum,
@@ -45,10 +47,12 @@ from .enums import (
     HemoncClasses_Omopstandard_conceptEnum,
     HemoncRels_In_ohdsiEnum,
     Inclusions_ReasonEnum,
+    Indications_AgeEnum,
     Indications_Age_unitEnum,
     Indications_Biomarker2Enum,
     Indications_Biomarker2_findingEnum,
     Indications_Biomarker2_typeEnum,
+    Indications_Biomarker3Enum,
     Indications_Biomarker3_findingEnum,
     Indications_Biomarker3_typeEnum,
     Indications_Biomarker4Enum,
@@ -56,10 +60,17 @@ from .enums import (
     Indications_Biomarker4_typeEnum,
     Indications_Biomarker_findingEnum,
     Indications_Biomarker_typeEnum,
+    Indications_Disease_durationEnum,
     Indications_Exposure_phenotypeEnum,
+    Indications_GradeEnum,
+    Indications_Menopausal_statusEnum,
     Indications_NoteEnum,
+    Indications_Prior_therapy_negationEnum,
     Indications_RegulatorEnum,
+    Indications_ResectabilityEnum,
     Indications_SexEnum,
+    Indications_StatusEnum,
+    Indications_Weight_unitEnum,
     Persons_GenderEnum,
     Persons_Hyphen_typeEnum,
     Persons_Vital_statusEnum,
@@ -75,11 +86,16 @@ from .enums import (
     Sigs_FrequencyEnum,
     Sigs_PhaseEnum,
     Sigs_RouteEnum,
+    Sigs_Seq_relEnum,
+    Sigs_Seq_rel_what_modifierEnum,
+    Sigs_Seq_rel_when_unitEnum,
     Sigs_SequenceEnum,
     Sigs_Step_numberEnum,
     Sigs_SubcomponentEnum,
     Sigs_TargetleveltypeEnum,
     Sigs_TargetlevelunitEnum,
+    Sites_DesignationEnum,
+    Sites_Site_typeEnum,
     Studies_IntentEnum,
     Studies_PhaseEnum,
     Studies_RegistryEnum,
@@ -88,6 +104,7 @@ from .enums import (
     StudyResults_Arm_typeEnum,
     StudyResults_Comparator_codeEnum,
     StudyResults_Endpoint_classEnum,
+    StudyResults_Endpoint_groupEnum,
     StudyResults_Endpoint_typeEnum,
     StudyResults_IntentEnum,
     StudyResults_Landmark_unitEnum,
@@ -102,24 +119,25 @@ from .enums import (
 
 class Affiliations(EntityBase, Base):
     __tablename__ = 'affiliations'
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
     filename = 'affiliations.csv'
     natural_key_columns = ['pmid', 'sequence', 'aff_no']
     source_defined_keys: list[str] = []
     identity_keys: list[str] = []
-    denormalised_columns: list[str] = ['affiliation_europmc', 'affiliation_journal']
+    denormalised_columns: list[str] = ['affiliation_europmc', 'affiliation_hemonc', 'affiliation_journal']
     derived_columns: list[str] = []
 
     enum_lookup: dict[str, type] = {}
 
     __table_args__ = {'schema': 'primary'}
-    aff_no: Mapped[int] = mapped_column(BigInteger, primary_key=True, nullable=False, default=-1)
-    affiliation_hemonc: Mapped[str] = mapped_column(Text, nullable=False)
+    aff_no: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    degree: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     full_name_europmc: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     full_name_hemonc: Mapped[str] = mapped_column(String(255), nullable=False)
-    person_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    pmid: Mapped[int] = mapped_column(BigInteger, primary_key=True, nullable=False, default=-1)
-    sequence: Mapped[int] = mapped_column(BigInteger, primary_key=True, nullable=False, default=-1)
+    pmid: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
     temp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     valid_city: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     valid_country: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
@@ -129,6 +147,7 @@ class Affiliations(EntityBase, Base):
     normalisation_groups: list[list[str]] = [
     ]
     affiliation_europmc_items: Mapped[list['affiliations_Affiliation_europmcMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='affiliations_Affiliation_europmcMap.position')
+    affiliation_hemonc_items: Mapped[list['affiliations_Affiliation_hemoncMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='affiliations_Affiliation_hemoncMap.position')
     affiliation_journal_items: Mapped[list['affiliations_Affiliation_journalMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='affiliations_Affiliation_journalMap.position')
     pmid_exclusions_obj: Mapped[Optional['Exclusions']] = sa_relationship(
         'Exclusions',
@@ -148,30 +167,28 @@ class Affiliations(EntityBase, Base):
 class affiliations_Affiliation_europmcMap(EntityBase, Base):
     __tablename__ = 'affiliations_affiliation_europmc'
 
-    pmid: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    sequence: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    aff_no: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-
-    __table_args__ = (
-        ForeignKeyConstraint(['aff_no', 'pmid', 'sequence'], ['primary.affiliations.aff_no', 'primary.affiliations.pmid', 'primary.affiliations.sequence']),
-        {'schema': 'primary'},
-    )
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.affiliations.id'), primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     affiliation_europmc: Mapped[str] = mapped_column(Text, primary_key=False, nullable=False)
 
     parent: Mapped['Affiliations'] = sa_relationship(back_populates='affiliation_europmc_items')
 
+class affiliations_Affiliation_hemoncMap(EntityBase, Base):
+    __tablename__ = 'affiliations_affiliation_hemonc'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.affiliations.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    affiliation_hemonc: Mapped[str] = mapped_column(Text, primary_key=False, nullable=False)
+
+    parent: Mapped['Affiliations'] = sa_relationship(back_populates='affiliation_hemonc_items')
+
 class affiliations_Affiliation_journalMap(EntityBase, Base):
     __tablename__ = 'affiliations_affiliation_journal'
 
-    pmid: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    sequence: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    aff_no: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-
-    __table_args__ = (
-        ForeignKeyConstraint(['aff_no', 'pmid', 'sequence'], ['primary.affiliations.aff_no', 'primary.affiliations.pmid', 'primary.affiliations.sequence']),
-        {'schema': 'primary'},
-    )
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.affiliations.id'), primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     affiliation_journal: Mapped[str] = mapped_column(Text, primary_key=False, nullable=False)
 
@@ -192,12 +209,8 @@ class Authors(EntityBase, Base):
         'role': Authors_RoleEnum,
     }
 
-    __table_args__ = (
-        sa.UniqueConstraint('pmid', 'sequence', 'aff_no', name='uq_authors_natural_key'),
-        {'schema': 'primary'},
-    )
-
-    aff_no: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    __table_args__ = {'schema': 'primary'}
+    aff_no: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     city: Mapped[str] = mapped_column(String(255), nullable=False)
     city_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     country: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -214,10 +227,10 @@ class Authors(EntityBase, Base):
     last_name_europmc: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     last_name_hemonc: Mapped[str] = mapped_column(String(255), nullable=False)
     orcid: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    person_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    person_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     pmid: Mapped[int] = mapped_column(BigInteger, nullable=False)
     region: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[Optional[Authors_RoleEnum]] = mapped_column(hemonc_enum(Authors_RoleEnum), nullable=True)
+    role: Mapped[Authors_RoleEnum] = mapped_column(hemonc_enum(Authors_RoleEnum), nullable=False)
     sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
     site: Mapped[str] = mapped_column(String(255), nullable=False)
     site_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
@@ -226,6 +239,13 @@ class Authors(EntityBase, Base):
 
     normalisation_groups: list[list[str]] = [
     ]
+    person_cui_obj: Mapped[Optional['Persons']] = sa_relationship(
+        'Persons',
+        primaryjoin="Authors.person_cui == foreign(Persons.person_cui)",
+        lazy='selectin',
+        viewonly=True,
+    )
+
     pmid_exclusions_obj: Mapped[Optional['Exclusions']] = sa_relationship(
         'Exclusions',
         primaryjoin="Authors.pmid == foreign(Exclusions.pmid)",
@@ -236,6 +256,13 @@ class Authors(EntityBase, Base):
     pmid_inclusions_obj: Mapped[Optional['Inclusions']] = sa_relationship(
         'Inclusions',
         primaryjoin="Authors.pmid == foreign(Inclusions.pmid)",
+        lazy='selectin',
+        viewonly=True,
+    )
+
+    site_obj: Mapped[Optional['Sites']] = sa_relationship(
+        'Sites',
+        primaryjoin="Authors.site == foreign(Sites.site)",
         lazy='selectin',
         viewonly=True,
     )
@@ -309,7 +336,7 @@ class Conditions(EntityBase, Base):
     natural_key_columns = ['condition_cui']
     source_defined_keys: list[str] = ['condition', 'condition_cui']
     identity_keys: list[str] = ['condition_cui']
-    denormalised_columns: list[str] = ['map_icd10cm', 'map_icd9cm', 'map_icdo3', 'map_icdo3_morph', 'map_oncotree', 'map_seer', 'map_type_icdo3_morph']
+    denormalised_columns: list[str] = ['map_icd10cm', 'map_icd9cm', 'map_icdo3', 'map_icdo3_morph', 'map_oncotree', 'map_seer', 'map_type_icd10cm', 'map_type_icd9cm', 'map_type_icdo3', 'map_type_icdo3_morph', 'map_type_oncotree', 'map_type_seer']
     derived_columns: list[str] = []
 
     enum_lookup: dict[str, type] = {
@@ -338,20 +365,15 @@ class Conditions(EntityBase, Base):
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     map_ncit: Mapped[str] = mapped_column(String(255), nullable=False)
     map_snomed: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    map_type_icd10cm: Mapped[Optional[Conditions_Map_type_icd10cmEnum]] = mapped_column(hemonc_enum(Conditions_Map_type_icd10cmEnum), nullable=True)
-    map_type_icd9cm: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    map_type_icdo3: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     map_type_ncit: Mapped[Conditions_Map_type_ncitEnum] = mapped_column(hemonc_enum(Conditions_Map_type_ncitEnum), nullable=False)
-    map_type_oncotree: Mapped[Optional[Conditions_Map_type_oncotreeEnum]] = mapped_column(hemonc_enum(Conditions_Map_type_oncotreeEnum), nullable=True)
-    map_type_seer: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     map_type_snomed: Mapped[Optional[Conditions_Map_type_snomedEnum]] = mapped_column(hemonc_enum(Conditions_Map_type_snomedEnum), nullable=True)
-    regimens_count: Mapped[str] = mapped_column(String(255), nullable=False)
-    regimenscount: Mapped[str] = mapped_column(String(255), nullable=False)
-    regimenscountdate: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    parent_condition: Mapped[str] = mapped_column(String(255), nullable=False)
+    parent_condition_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    regimens_count: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    regimens_count_date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     section: Mapped[str] = mapped_column(String(255), nullable=False)
-    variants_count: Mapped[str] = mapped_column(String(255), nullable=False)
-    variantscount: Mapped[str] = mapped_column(String(255), nullable=False)
-    variantscountdate: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    variants_count: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    variants_count_date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
     normalisation_groups: list[list[str]] = [
     ]
@@ -361,7 +383,12 @@ class Conditions(EntityBase, Base):
     map_icdo3_morph_items: Mapped[list['conditions_Map_icdo3_morphMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_icdo3_morphMap.position')
     map_oncotree_items: Mapped[list['conditions_Map_oncotreeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_oncotreeMap.position')
     map_seer_items: Mapped[list['conditions_Map_seerMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_seerMap.position')
+    map_type_icd10cm_items: Mapped[list['conditions_Map_type_icd10cmMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_type_icd10cmMap.position')
+    map_type_icd9cm_items: Mapped[list['conditions_Map_type_icd9cmMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_type_icd9cmMap.position')
+    map_type_icdo3_items: Mapped[list['conditions_Map_type_icdo3Map']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_type_icdo3Map.position')
     map_type_icdo3_morph_items: Mapped[list['conditions_Map_type_icdo3_morphMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_type_icdo3_morphMap.position')
+    map_type_oncotree_items: Mapped[list['conditions_Map_type_oncotreeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_type_oncotreeMap.position')
+    map_type_seer_items: Mapped[list['conditions_Map_type_seerMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='conditions_Map_type_seerMap.position')
 
 class conditions_Map_icd10cmMap(EntityBase, Base):
     __tablename__ = 'conditions_map_icd10cm'
@@ -423,6 +450,36 @@ class conditions_Map_seerMap(EntityBase, Base):
 
     parent: Mapped['Conditions'] = sa_relationship(back_populates='map_seer_items')
 
+class conditions_Map_type_icd10cmMap(EntityBase, Base):
+    __tablename__ = 'conditions_map_type_icd10cm'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.conditions.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    map_type_icd10cm: Mapped[Conditions_Map_type_icd10cmEnum] = mapped_column(hemonc_enum(Conditions_Map_type_icd10cmEnum), primary_key=False, nullable=False)
+
+    parent: Mapped['Conditions'] = sa_relationship(back_populates='map_type_icd10cm_items')
+
+class conditions_Map_type_icd9cmMap(EntityBase, Base):
+    __tablename__ = 'conditions_map_type_icd9cm'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.conditions.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    map_type_icd9cm: Mapped[float] = mapped_column(Float, primary_key=False, nullable=False)
+
+    parent: Mapped['Conditions'] = sa_relationship(back_populates='map_type_icd9cm_items')
+
+class conditions_Map_type_icdo3Map(EntityBase, Base):
+    __tablename__ = 'conditions_map_type_icdo3'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.conditions.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    map_type_icdo3: Mapped[Conditions_Map_type_icdo3Enum] = mapped_column(hemonc_enum(Conditions_Map_type_icdo3Enum), primary_key=False, nullable=False)
+
+    parent: Mapped['Conditions'] = sa_relationship(back_populates='map_type_icdo3_items')
+
 class conditions_Map_type_icdo3_morphMap(EntityBase, Base):
     __tablename__ = 'conditions_map_type_icdo3_morph'
 
@@ -432,6 +489,26 @@ class conditions_Map_type_icdo3_morphMap(EntityBase, Base):
     map_type_icdo3_morph: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
     parent: Mapped['Conditions'] = sa_relationship(back_populates='map_type_icdo3_morph_items')
+
+class conditions_Map_type_oncotreeMap(EntityBase, Base):
+    __tablename__ = 'conditions_map_type_oncotree'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.conditions.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    map_type_oncotree: Mapped[Conditions_Map_type_oncotreeEnum] = mapped_column(hemonc_enum(Conditions_Map_type_oncotreeEnum), primary_key=False, nullable=False)
+
+    parent: Mapped['Conditions'] = sa_relationship(back_populates='map_type_oncotree_items')
+
+class conditions_Map_type_seerMap(EntityBase, Base):
+    __tablename__ = 'conditions_map_type_seer'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.conditions.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    map_type_seer: Mapped[float] = mapped_column(Float, primary_key=False, nullable=False)
+
+    parent: Mapped['Conditions'] = sa_relationship(back_populates='map_type_seer_items')
 
 class Contexts(EntityBase, Base):
     __tablename__ = 'contexts'
@@ -448,11 +525,12 @@ class Contexts(EntityBase, Base):
     }
 
     __table_args__ = {'schema': 'primary'}
+    context_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     context_pretty: Mapped[str] = mapped_column(String(255), nullable=False)
     context_raw: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False, default='')
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    date_last_used: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     intent: Mapped[Contexts_IntentEnum] = mapped_column(hemonc_enum(Contexts_IntentEnum), nullable=False)
+    intent_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     prior_therapy: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     prior_therapy_negation: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     risk_stratification: Mapped[Optional[Contexts_Risk_stratificationEnum]] = mapped_column(hemonc_enum(Contexts_Risk_stratificationEnum), nullable=True)
@@ -551,7 +629,9 @@ class Drugs(EntityBase, Base):
     canmed_major_class_cui_raw: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     enum_lookup: dict[str, type] = {
+        'atc': Drugs_AtcEnum,
         'class_type': Drugs_Class_typeEnum,
+        'sact': Drugs_SactEnum,
     }
 
     __table_args__ = (
@@ -559,14 +639,16 @@ class Drugs(EntityBase, Base):
         {'schema': 'primary'},
     )
 
-    class_type: Mapped[Optional[Drugs_Class_typeEnum]] = mapped_column(hemonc_enum(Drugs_Class_typeEnum), nullable=True)
+    class_type: Mapped[Drugs_Class_typeEnum] = mapped_column(hemonc_enum(Drugs_Class_typeEnum), nullable=False)
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     drug: Mapped[str] = mapped_column(String(255), nullable=False)
     drug_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     drug_inn: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     investigational: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    main_class: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    main_class: Mapped[str] = mapped_column(String(255), nullable=False)
     multiagent: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    ncit: Mapped[str] = mapped_column(String(255), nullable=False)
+    sact: Mapped[Drugs_SactEnum] = mapped_column(hemonc_enum(Drugs_SactEnum), nullable=False)
 
     normalisation_groups: list[list[str]] = [
         ['canmed_major_class', 'canmed_major_class_cui'],
@@ -815,7 +897,7 @@ class Indications(EntityBase, Base):
     natural_key_columns = ['component_cui', 'condition_cui', 'regulator', 'withdrawn', 'stage', 'status', 'stage_or_status', 'age', 'ineligibility', 'prior_therapy', 'with_field', 'biomarker', 'biomarker_finding', 'study', 'substudy']
     source_defined_keys: list[str] = []
     identity_keys: list[str] = ['component_cui']
-    denormalised_columns: list[str] = ['biomarker2', 'biomarker2_finding', 'biomarker2_type', 'biomarker3', 'biomarker3_finding', 'biomarker3_type', 'biomarker4', 'biomarker4_finding', 'biomarker4_type', 'biomarker_type', 'context', 'demographics', 'prior_therapy_negation', 'prior_therapy_setting', 'regimen', 'regimen_cui', 'response_contingency', 'risk_stratification']
+    denormalised_columns: list[str] = ['clinical_phenotype', 'context', 'prior_therapy_negation', 'prior_therapy_setting', 'response_contingency', 'risk_stratification']
     derived_columns: list[str] = []
     chains = [{'name': 'biomarker_slots', 'columns': ('biomarker', 'biomarker_finding', 'biomarker_type'), 'fields': ('biomarker', 'biomarker_finding', 'biomarker_type'), 'slot': 1}, {'name': 'biomarker_slots', 'columns': ('biomarker2', 'biomarker2_finding', 'biomarker2_type'), 'fields': ('biomarker', 'biomarker_finding', 'biomarker_type'), 'slot': 2}, {'name': 'biomarker_slots', 'columns': ('biomarker3', 'biomarker3_finding', 'biomarker3_type'), 'fields': ('biomarker', 'biomarker_finding', 'biomarker_type'), 'slot': 3}, {'name': 'biomarker_slots', 'columns': ('biomarker4', 'biomarker4_finding', 'biomarker4_type'), 'fields': ('biomarker', 'biomarker_finding', 'biomarker_type'), 'slot': 4}, {'name': 'regimen_links', 'columns': ('with_field', 'regimen', 'regimen_cui'), 'fields': ('with_field', 'regimen', 'regimen_cui'), 'slot': None}]
     biomarker_raw: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -835,10 +917,12 @@ class Indications(EntityBase, Base):
     with_field_raw: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     enum_lookup: dict[str, type] = {
+        'age': Indications_AgeEnum,
         'age_unit': Indications_Age_unitEnum,
         'biomarker2': Indications_Biomarker2Enum,
         'biomarker2_finding': Indications_Biomarker2_findingEnum,
         'biomarker2_type': Indications_Biomarker2_typeEnum,
+        'biomarker3': Indications_Biomarker3Enum,
         'biomarker3_finding': Indications_Biomarker3_findingEnum,
         'biomarker3_type': Indications_Biomarker3_typeEnum,
         'biomarker4': Indications_Biomarker4Enum,
@@ -846,46 +930,75 @@ class Indications(EntityBase, Base):
         'biomarker4_type': Indications_Biomarker4_typeEnum,
         'biomarker_finding': Indications_Biomarker_findingEnum,
         'biomarker_type': Indications_Biomarker_typeEnum,
+        'disease_duration': Indications_Disease_durationEnum,
         'exposure_phenotype': Indications_Exposure_phenotypeEnum,
+        'grade': Indications_GradeEnum,
+        'menopausal_status': Indications_Menopausal_statusEnum,
         'note': Indications_NoteEnum,
+        'prior_therapy_negation': Indications_Prior_therapy_negationEnum,
         'regulator': Indications_RegulatorEnum,
+        'resectability': Indications_ResectabilityEnum,
         'sex': Indications_SexEnum,
+        'status': Indications_StatusEnum,
+        'weight_unit': Indications_Weight_unitEnum,
     }
 
     __table_args__ = {'schema': 'primary'}
     accelerated: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    age: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    age: Mapped[Optional[Indications_AgeEnum]] = mapped_column(hemonc_enum(Indications_AgeEnum), nullable=True)
+    age_lb: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    age_ub: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     age_unit: Mapped[Optional[Indications_Age_unitEnum]] = mapped_column(hemonc_enum(Indications_Age_unitEnum), nullable=True)
     biomarker: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    biomarker2: Mapped[Optional[Indications_Biomarker2Enum]] = mapped_column(hemonc_enum(Indications_Biomarker2Enum), nullable=True)
+    biomarker2_finding: Mapped[Optional[Indications_Biomarker2_findingEnum]] = mapped_column(hemonc_enum(Indications_Biomarker2_findingEnum), nullable=True)
+    biomarker2_type: Mapped[Optional[Indications_Biomarker2_typeEnum]] = mapped_column(hemonc_enum(Indications_Biomarker2_typeEnum), nullable=True)
+    biomarker3: Mapped[Optional[Indications_Biomarker3Enum]] = mapped_column(hemonc_enum(Indications_Biomarker3Enum), nullable=True)
+    biomarker3_finding: Mapped[Optional[Indications_Biomarker3_findingEnum]] = mapped_column(hemonc_enum(Indications_Biomarker3_findingEnum), nullable=True)
+    biomarker3_type: Mapped[Optional[Indications_Biomarker3_typeEnum]] = mapped_column(hemonc_enum(Indications_Biomarker3_typeEnum), nullable=True)
+    biomarker4: Mapped[Optional[Indications_Biomarker4Enum]] = mapped_column(hemonc_enum(Indications_Biomarker4Enum), nullable=True)
+    biomarker4_finding: Mapped[Optional[Indications_Biomarker4_findingEnum]] = mapped_column(hemonc_enum(Indications_Biomarker4_findingEnum), nullable=True)
+    biomarker4_type: Mapped[Optional[Indications_Biomarker4_typeEnum]] = mapped_column(hemonc_enum(Indications_Biomarker4_typeEnum), nullable=True)
     biomarker_finding: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    biomarker_type: Mapped[Optional[Indications_Biomarker_typeEnum]] = mapped_column(hemonc_enum(Indications_Biomarker_typeEnum), nullable=True)
     component: Mapped[str] = mapped_column(String(255), nullable=False)
-    component_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    component_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     condition: Mapped[str] = mapped_column(String(255), nullable=False)
     condition_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    disease_duration: Mapped[Optional[Indications_Disease_durationEnum]] = mapped_column(hemonc_enum(Indications_Disease_durationEnum), nullable=True)
     exposure_phenotype: Mapped[Optional[Indications_Exposure_phenotypeEnum]] = mapped_column(hemonc_enum(Indications_Exposure_phenotypeEnum), nullable=True)
     first_in_class: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    grade: Mapped[Optional[Indications_GradeEnum]] = mapped_column(hemonc_enum(Indications_GradeEnum), nullable=True)
     ineligibility: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    menopausal_status: Mapped[Optional[Indications_Menopausal_statusEnum]] = mapped_column(hemonc_enum(Indications_Menopausal_statusEnum), nullable=True)
     note: Mapped[Optional[Indications_NoteEnum]] = mapped_column(hemonc_enum(Indications_NoteEnum), nullable=True)
     prior_biomarker: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     prior_therapy: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    regimen: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    regimen_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     regulator: Mapped[Indications_RegulatorEnum] = mapped_column(hemonc_enum(Indications_RegulatorEnum), nullable=False)
+    resectability: Mapped[Optional[Indications_ResectabilityEnum]] = mapped_column(hemonc_enum(Indications_ResectabilityEnum), nullable=True)
     sex: Mapped[Optional[Indications_SexEnum]] = mapped_column(hemonc_enum(Indications_SexEnum), nullable=True)
     stage: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    stage_or_status: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    status: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    stage_or_status: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    status: Mapped[Optional[Indications_StatusEnum]] = mapped_column(hemonc_enum(Indications_StatusEnum), nullable=True)
     string: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     study: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     study_cui: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    study_yn: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    study_yn: Mapped[bool] = mapped_column(Boolean, nullable=False)
     substudy: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     substudy_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    temp: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    temp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     time_contingency: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    weight: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    weight_unit: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     with_field: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    withdrawn: Mapped[str] = mapped_column(String(255), nullable=False)
+    withdrawn: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    withdrawn_reference_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     date_raw: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    withdrawn_reference_date_raw: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     normalisation_groups: list[list[str]] = [
         ['biomarker', 'biomarker_finding', 'biomarker_type'],
@@ -894,22 +1007,10 @@ class Indications(EntityBase, Base):
         ['biomarker4', 'biomarker4_finding', 'biomarker4_type'],
         ['with_field', 'regimen', 'regimen_cui'],
     ]
-    biomarker2_items: Mapped[list['indications_Biomarker2Map']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker2_finding_items: Mapped[list['indications_Biomarker2_findingMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker2_type_items: Mapped[list['indications_Biomarker2_typeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker3_items: Mapped[list['indications_Biomarker3Map']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker3_finding_items: Mapped[list['indications_Biomarker3_findingMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker3_type_items: Mapped[list['indications_Biomarker3_typeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker4_items: Mapped[list['indications_Biomarker4Map']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker4_finding_items: Mapped[list['indications_Biomarker4_findingMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker4_type_items: Mapped[list['indications_Biomarker4_typeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    biomarker_type_items: Mapped[list['indications_Biomarker_typeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
+    clinical_phenotype_items: Mapped[list['indications_Clinical_phenotypeMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_Clinical_phenotypeMap.position')
     context_items: Mapped[list['indications_ContextMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_ContextMap.position')
-    demographics_items: Mapped[list['indications_DemographicsMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_DemographicsMap.position')
     prior_therapy_negation_items: Mapped[list['indications_Prior_therapy_negationMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_Prior_therapy_negationMap.position')
     prior_therapy_setting_items: Mapped[list['indications_Prior_therapy_settingMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_Prior_therapy_settingMap.position')
-    regimen_items: Mapped[list['indications_RegimenMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
-    regimen_cui_items: Mapped[list['indications_Regimen_cuiMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan')
     response_contingency_items: Mapped[list['indications_Response_contingencyMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_Response_contingencyMap.position')
     risk_stratification_items: Mapped[list['indications_Risk_stratificationMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='indications_Risk_stratificationMap.position')
     condition_obj: Mapped[Optional['Conditions']] = sa_relationship(
@@ -926,105 +1027,23 @@ class Indications(EntityBase, Base):
         viewonly=True,
     )
 
-    regimen_cui_objects: Mapped[list['Regimens']] = sa_relationship(
+    regimen_cui_obj: Mapped[Optional['Regimens']] = sa_relationship(
         'Regimens',
-        secondary=lambda: Base.metadata.tables['primary.indications_regimen_cui'],
-        primaryjoin=lambda: Indications.id == Base.metadata.tables['primary.indications_regimen_cui'].c.parent_id,
-        secondaryjoin=lambda: Regimens.regimen_cui == Base.metadata.tables['primary.indications_regimen_cui'].c.regimen_cui,
+        primaryjoin="Indications.regimen_cui == foreign(Regimens.regimen_cui)",
         lazy='selectin',
         viewonly=True,
     )
 
 
-class indications_Biomarker2Map(EntityBase, Base):
-    __tablename__ = 'indications_biomarker2'
+class indications_Clinical_phenotypeMap(EntityBase, Base):
+    __tablename__ = 'indications_clinical_phenotype'
 
     __table_args__ = {'schema': 'primary'}
     parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker2: Mapped[Indications_Biomarker2Enum] = mapped_column(hemonc_enum(Indications_Biomarker2Enum), primary_key=True, nullable=False)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    clinical_phenotype: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker2_items')
-
-class indications_Biomarker2_findingMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker2_finding'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker2_finding: Mapped[Indications_Biomarker2_findingEnum] = mapped_column(hemonc_enum(Indications_Biomarker2_findingEnum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker2_finding_items')
-
-class indications_Biomarker2_typeMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker2_type'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker2_type: Mapped[Indications_Biomarker2_typeEnum] = mapped_column(hemonc_enum(Indications_Biomarker2_typeEnum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker2_type_items')
-
-class indications_Biomarker3Map(EntityBase, Base):
-    __tablename__ = 'indications_biomarker3'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker3: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker3_items')
-
-class indications_Biomarker3_findingMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker3_finding'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker3_finding: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker3_finding_items')
-
-class indications_Biomarker3_typeMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker3_type'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker3_type: Mapped[Indications_Biomarker3_typeEnum] = mapped_column(hemonc_enum(Indications_Biomarker3_typeEnum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker3_type_items')
-
-class indications_Biomarker4Map(EntityBase, Base):
-    __tablename__ = 'indications_biomarker4'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker4: Mapped[Indications_Biomarker4Enum] = mapped_column(hemonc_enum(Indications_Biomarker4Enum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker4_items')
-
-class indications_Biomarker4_findingMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker4_finding'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker4_finding: Mapped[Indications_Biomarker4_findingEnum] = mapped_column(hemonc_enum(Indications_Biomarker4_findingEnum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker4_finding_items')
-
-class indications_Biomarker4_typeMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker4_type'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker4_type: Mapped[Indications_Biomarker4_typeEnum] = mapped_column(hemonc_enum(Indications_Biomarker4_typeEnum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker4_type_items')
-
-class indications_Biomarker_typeMap(EntityBase, Base):
-    __tablename__ = 'indications_biomarker_type'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    biomarker_type: Mapped[Indications_Biomarker_typeEnum] = mapped_column(hemonc_enum(Indications_Biomarker_typeEnum), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='biomarker_type_items')
+    parent: Mapped['Indications'] = sa_relationship(back_populates='clinical_phenotype_items')
 
 class indications_ContextMap(EntityBase, Base):
     __tablename__ = 'indications_context'
@@ -1036,23 +1055,13 @@ class indications_ContextMap(EntityBase, Base):
 
     parent: Mapped['Indications'] = sa_relationship(back_populates='context_items')
 
-class indications_DemographicsMap(EntityBase, Base):
-    __tablename__ = 'indications_demographics'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    demographics: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='demographics_items')
-
 class indications_Prior_therapy_negationMap(EntityBase, Base):
     __tablename__ = 'indications_prior_therapy_negation'
 
     __table_args__ = {'schema': 'primary'}
     parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    prior_therapy_negation: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+    prior_therapy_negation: Mapped[Indications_Prior_therapy_negationEnum] = mapped_column(hemonc_enum(Indications_Prior_therapy_negationEnum), primary_key=False, nullable=False)
 
     parent: Mapped['Indications'] = sa_relationship(back_populates='prior_therapy_negation_items')
 
@@ -1065,24 +1074,6 @@ class indications_Prior_therapy_settingMap(EntityBase, Base):
     prior_therapy_setting: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
     parent: Mapped['Indications'] = sa_relationship(back_populates='prior_therapy_setting_items')
-
-class indications_RegimenMap(EntityBase, Base):
-    __tablename__ = 'indications_regimen'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    regimen: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='regimen_items')
-
-class indications_Regimen_cuiMap(EntityBase, Base):
-    __tablename__ = 'indications_regimen_cui'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.indications.id'), primary_key=True)
-    regimen_cui: Mapped[int] = mapped_column(BigInteger, primary_key=True, nullable=False)
-
-    parent: Mapped['Indications'] = sa_relationship(back_populates='regimen_cui_items')
 
 class indications_Response_contingencyMap(EntityBase, Base):
     __tablename__ = 'indications_response_contingency'
@@ -1132,9 +1123,9 @@ class Persons(EntityBase, Base):
 
     filename = 'persons.csv'
     natural_key_columns = ['name', 'person_cui']
-    source_defined_keys: list[str] = []
+    source_defined_keys: list[str] = ['name', 'person_cui']
     identity_keys: list[str] = ['person_cui']
-    denormalised_columns: list[str] = ['condition_types', 'conditions', 'country', 'location', 'orcid', 'site', 'study_groups', 'study_sponsors']
+    denormalised_columns: list[str] = ['condition_types', 'conditions', 'location', 'orcid', 'site', 'study_groups', 'study_sponsors']
     derived_columns: list[str] = []
 
     enum_lookup: dict[str, type] = {
@@ -1143,7 +1134,11 @@ class Persons(EntityBase, Base):
         'vital_status': Persons_Vital_statusEnum,
     }
 
-    __table_args__ = {'schema': 'primary'}
+    __table_args__ = (
+        sa.UniqueConstraint('name', 'person_cui', name='uq_persons_natural_key'),
+        {'schema': 'primary'},
+    )
+
     co_authors: Mapped[int] = mapped_column(BigInteger, nullable=False)
     co_authorships: Mapped[int] = mapped_column(BigInteger, nullable=False)
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
@@ -1154,7 +1149,7 @@ class Persons(EntityBase, Base):
     last_active_year: Mapped[str] = mapped_column(String(255), nullable=False)
     multi_site: Mapped[bool] = mapped_column(Boolean, nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    person_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    person_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     ph3_studies: Mapped[str] = mapped_column(String(255), nullable=False)
     pivotal_studies: Mapped[str] = mapped_column(String(255), nullable=False)
     senior_pubs: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -1166,12 +1161,20 @@ class Persons(EntityBase, Base):
     ]
     condition_types_items: Mapped[list['persons_Condition_typesMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_Condition_typesMap.position')
     conditions_items: Mapped[list['persons_ConditionsMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_ConditionsMap.position')
-    country_items: Mapped[list['persons_CountryMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_CountryMap.position')
     location_items: Mapped[list['persons_LocationMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_LocationMap.position')
     orcid_items: Mapped[list['persons_OrcidMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_OrcidMap.position')
     site_items: Mapped[list['persons_SiteMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_SiteMap.position')
     study_groups_items: Mapped[list['persons_Study_groupsMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_Study_groupsMap.position')
     study_sponsors_items: Mapped[list['persons_Study_sponsorsMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='persons_Study_sponsorsMap.position')
+    site_objects: Mapped[list['Sites']] = sa_relationship(
+        'Sites',
+        secondary=lambda: Base.metadata.tables['primary.persons_site'],
+        primaryjoin=lambda: Persons.id == Base.metadata.tables['primary.persons_site'].c.parent_id,
+        secondaryjoin=lambda: Sites.site == Base.metadata.tables['primary.persons_site'].c.site,
+        lazy='selectin',
+        viewonly=True,
+    )
+
 
 class persons_Condition_typesMap(EntityBase, Base):
     __tablename__ = 'persons_condition_types'
@@ -1192,16 +1195,6 @@ class persons_ConditionsMap(EntityBase, Base):
     conditions: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
     parent: Mapped['Persons'] = sa_relationship(back_populates='conditions_items')
-
-class persons_CountryMap(EntityBase, Base):
-    __tablename__ = 'persons_country'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.persons.id'), primary_key=True)
-    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    country: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
-
-    parent: Mapped['Persons'] = sa_relationship(back_populates='country_items')
 
 class persons_LocationMap(EntityBase, Base):
     __tablename__ = 'persons_location'
@@ -1229,7 +1222,7 @@ class persons_SiteMap(EntityBase, Base):
     __table_args__ = {'schema': 'primary'}
     parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.persons.id'), primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    site: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+    site: Mapped[str] = mapped_column(Text, primary_key=False, nullable=False)
 
     parent: Mapped['Persons'] = sa_relationship(back_populates='site_items')
 
@@ -1279,8 +1272,8 @@ class Refs(EntityBase, Base):
     doi: Mapped[str] = mapped_column(String(255), nullable=False)
     errata: Mapped[bool] = mapped_column(Boolean, nullable=False)
     journal: Mapped[str] = mapped_column(String(255), nullable=False)
-    journal_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    pmcid: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    journal_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    pmcid: Mapped[str] = mapped_column(String(255), nullable=False)
     pmid: Mapped[int] = mapped_column(BigInteger, nullable=False)
     prop_valid_aff_city: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     prop_valid_aff_country: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -1377,8 +1370,8 @@ class Regimens(EntityBase, Base):
     sact_modalities: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     studies: Mapped[int] = mapped_column(BigInteger, nullable=False)
     temp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    variantcount: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    variantcountdate: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    variant_count: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    variant_count_date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     all_sact_fda_as_of_raw: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     normalisation_groups: list[list[str]] = [
@@ -1412,7 +1405,7 @@ class Sigs(EntityBase, Base):
     natural_key_columns = ['variant_cui', 'portion', 'component_cui', 'subcomponent_cui', 'frequency_cui', 'timing_sequence', 'step_number']
     source_defined_keys: list[str] = []
     identity_keys: list[str] = []
-    denormalised_columns: list[str] = ['seqrel', 'seqrelwhen', 'seqrelwhenunit', 'study']
+    denormalised_columns: list[str] = ['seq_rel', 'seq_rel_what', 'seq_rel_when', 'seq_rel_when_unit', 'study']
     derived_columns: list[str] = []
 
     enum_lookup: dict[str, type] = {
@@ -1424,6 +1417,9 @@ class Sigs(EntityBase, Base):
         'frequency': Sigs_FrequencyEnum,
         'phase': Sigs_PhaseEnum,
         'route': Sigs_RouteEnum,
+        'seq_rel': Sigs_Seq_relEnum,
+        'seq_rel_what_modifier': Sigs_Seq_rel_what_modifierEnum,
+        'seq_rel_when_unit': Sigs_Seq_rel_when_unitEnum,
         'sequence': Sigs_SequenceEnum,
         'step_number': Sigs_Step_numberEnum,
         'subcomponent': Sigs_SubcomponentEnum,
@@ -1432,14 +1428,14 @@ class Sigs(EntityBase, Base):
     }
 
     __table_args__ = {'schema': 'primary'}
-    alldays: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    alldays: Mapped[str] = mapped_column(String(255), nullable=False)
     class_field: Mapped[Optional[Sigs_Class_fieldEnum]] = mapped_column(hemonc_enum(Sigs_Class_fieldEnum), nullable=True)
     component: Mapped[str] = mapped_column(String(255), nullable=False)
     component_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     component_role: Mapped[Sigs_Component_roleEnum] = mapped_column(hemonc_enum(Sigs_Component_roleEnum), nullable=False)
-    cycle_length_lb: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    cycle_length_ub: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    cycle_length_unit: Mapped[Optional[Sigs_Cycle_length_unitEnum]] = mapped_column(hemonc_enum(Sigs_Cycle_length_unitEnum), nullable=True)
+    cycle_length_lb: Mapped[str] = mapped_column(String(255), nullable=False)
+    cycle_length_ub: Mapped[str] = mapped_column(String(255), nullable=False)
+    cycle_length_unit: Mapped[Sigs_Cycle_length_unitEnum] = mapped_column(hemonc_enum(Sigs_Cycle_length_unitEnum), nullable=False)
     cyclesigs: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     cyclesigs_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
@@ -1447,15 +1443,15 @@ class Sigs(EntityBase, Base):
     dosecapnum: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     dosecapunit: Mapped[Optional[Sigs_DosecapunitEnum]] = mapped_column(hemonc_enum(Sigs_DosecapunitEnum), nullable=True)
     dosecapunit_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    dosemaxnum: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    doseminnum: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    doseunit: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    dosemaxnum: Mapped[str] = mapped_column(String(255), nullable=False)
+    doseminnum: Mapped[str] = mapped_column(String(255), nullable=False)
+    doseunit: Mapped[str] = mapped_column(String(255), nullable=False)
     doseunit_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     durationmaxnum: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    durationminnum: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    durationminnum: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     durationunit: Mapped[Optional[Sigs_DurationunitEnum]] = mapped_column(hemonc_enum(Sigs_DurationunitEnum), nullable=True)
     durationunit_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    frequency: Mapped[Optional[Sigs_FrequencyEnum]] = mapped_column(hemonc_enum(Sigs_FrequencyEnum), nullable=True)
+    frequency: Mapped[Sigs_FrequencyEnum] = mapped_column(hemonc_enum(Sigs_FrequencyEnum), nullable=False)
     frequency_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     inparens: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     phase: Mapped[Optional[Sigs_PhaseEnum]] = mapped_column(hemonc_enum(Sigs_PhaseEnum), nullable=True)
@@ -1463,12 +1459,12 @@ class Sigs(EntityBase, Base):
     portion: Mapped[str] = mapped_column(String(255), nullable=False)
     regimen: Mapped[str] = mapped_column(String(255), nullable=False)
     regimen_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    route: Mapped[Optional[Sigs_RouteEnum]] = mapped_column(hemonc_enum(Sigs_RouteEnum), nullable=True)
+    route: Mapped[Sigs_RouteEnum] = mapped_column(hemonc_enum(Sigs_RouteEnum), nullable=False)
     route_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    seqrelwhat: Mapped[str] = mapped_column(String(255), nullable=False)
+    seq_rel_what_modifier: Mapped[Optional[Sigs_Seq_rel_what_modifierEnum]] = mapped_column(hemonc_enum(Sigs_Seq_rel_what_modifierEnum), nullable=True)
     sequence: Mapped[Optional[Sigs_SequenceEnum]] = mapped_column(hemonc_enum(Sigs_SequenceEnum), nullable=True)
     step_number: Mapped[str] = mapped_column(String(255), nullable=False)
-    subcomponent: Mapped[Optional[Sigs_SubcomponentEnum]] = mapped_column(hemonc_enum(Sigs_SubcomponentEnum), nullable=True)
+    subcomponent: Mapped[Sigs_SubcomponentEnum] = mapped_column(hemonc_enum(Sigs_SubcomponentEnum), nullable=False)
     subcomponent_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     tail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     targetlevel: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -1483,9 +1479,10 @@ class Sigs(EntityBase, Base):
 
     normalisation_groups: list[list[str]] = [
     ]
-    seqrel_items: Mapped[list['sigs_SeqrelMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_SeqrelMap.position')
-    seqrelwhen_items: Mapped[list['sigs_SeqrelwhenMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_SeqrelwhenMap.position')
-    seqrelwhenunit_items: Mapped[list['sigs_SeqrelwhenunitMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_SeqrelwhenunitMap.position')
+    seq_rel_items: Mapped[list['sigs_Seq_relMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_Seq_relMap.position')
+    seq_rel_what_items: Mapped[list['sigs_Seq_rel_whatMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_Seq_rel_whatMap.position')
+    seq_rel_when_items: Mapped[list['sigs_Seq_rel_whenMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_Seq_rel_whenMap.position')
+    seq_rel_when_unit_items: Mapped[list['sigs_Seq_rel_when_unitMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_Seq_rel_when_unitMap.position')
     study_items: Mapped[list['sigs_StudyMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sigs_StudyMap.position')
     regimen_cui_obj: Mapped[Optional['Regimens']] = sa_relationship(
         'Regimens',
@@ -1504,35 +1501,45 @@ class Sigs(EntityBase, Base):
     )
 
 
-class sigs_SeqrelMap(EntityBase, Base):
-    __tablename__ = 'sigs_seqrel'
+class sigs_Seq_relMap(EntityBase, Base):
+    __tablename__ = 'sigs_seq_rel'
 
     __table_args__ = {'schema': 'primary'}
     parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.sigs.id'), primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    seqrel: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+    seq_rel: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
-    parent: Mapped['Sigs'] = sa_relationship(back_populates='seqrel_items')
+    parent: Mapped['Sigs'] = sa_relationship(back_populates='seq_rel_items')
 
-class sigs_SeqrelwhenMap(EntityBase, Base):
-    __tablename__ = 'sigs_seqrelwhen'
-
-    __table_args__ = {'schema': 'primary'}
-    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.sigs.id'), primary_key=True)
-    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    seqrelwhen: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
-
-    parent: Mapped['Sigs'] = sa_relationship(back_populates='seqrelwhen_items')
-
-class sigs_SeqrelwhenunitMap(EntityBase, Base):
-    __tablename__ = 'sigs_seqrelwhenunit'
+class sigs_Seq_rel_whatMap(EntityBase, Base):
+    __tablename__ = 'sigs_seq_rel_what'
 
     __table_args__ = {'schema': 'primary'}
     parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.sigs.id'), primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    seqrelwhenunit: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+    seq_rel_what: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
-    parent: Mapped['Sigs'] = sa_relationship(back_populates='seqrelwhenunit_items')
+    parent: Mapped['Sigs'] = sa_relationship(back_populates='seq_rel_what_items')
+
+class sigs_Seq_rel_whenMap(EntityBase, Base):
+    __tablename__ = 'sigs_seq_rel_when'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.sigs.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    seq_rel_when: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sigs'] = sa_relationship(back_populates='seq_rel_when_items')
+
+class sigs_Seq_rel_when_unitMap(EntityBase, Base):
+    __tablename__ = 'sigs_seq_rel_when_unit'
+
+    __table_args__ = {'schema': 'primary'}
+    parent_id: Mapped[int] = mapped_column(BigInteger, ForeignKey('primary.sigs.id'), primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    seq_rel_when_unit: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sigs'] = sa_relationship(back_populates='seq_rel_when_unit_items')
 
 class sigs_StudyMap(EntityBase, Base):
     __tablename__ = 'sigs_study'
@@ -1543,6 +1550,113 @@ class sigs_StudyMap(EntityBase, Base):
     study: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
 
     parent: Mapped['Sigs'] = sa_relationship(back_populates='study_items')
+
+class Sites(EntityBase, Base):
+    __tablename__ = 'sites'
+    filename = 'sites.csv'
+    natural_key_columns = ['site']
+    source_defined_keys: list[str] = ['site']
+    identity_keys: list[str] = []
+    denormalised_columns: list[str] = ['city', 'country', 'region', 'ror_city', 'ror_country']
+    derived_columns: list[str] = []
+
+    enum_lookup: dict[str, type] = {
+        'designation': Sites_DesignationEnum,
+        'site_type': Sites_Site_typeEnum,
+    }
+
+    __table_args__ = {'schema': 'primary'}
+    city_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    count: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    country_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    designation: Mapped[Optional[Sites_DesignationEnum]] = mapped_column(hemonc_enum(Sites_DesignationEnum), nullable=True)
+    flag: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    openalex_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    ror_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    ror_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    site: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False, default='')
+    site_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    site_type: Mapped[Optional[Sites_Site_typeEnum]] = mapped_column(hemonc_enum(Sites_Site_typeEnum), nullable=True)
+    valid: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+
+    normalisation_groups: list[list[str]] = [
+    ]
+    city_items: Mapped[list['sites_CityMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sites_CityMap.position')
+    country_items: Mapped[list['sites_CountryMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sites_CountryMap.position')
+    region_items: Mapped[list['sites_RegionMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sites_RegionMap.position')
+    ror_city_items: Mapped[list['sites_Ror_cityMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sites_Ror_cityMap.position')
+    ror_country_items: Mapped[list['sites_Ror_countryMap']] = sa_relationship(back_populates='parent', lazy='selectin', cascade='all, delete-orphan', order_by='sites_Ror_countryMap.position')
+
+class sites_CityMap(EntityBase, Base):
+    __tablename__ = 'sites_city'
+
+    site: Mapped[str] = mapped_column(String(255), primary_key=True)
+
+    __table_args__ = (
+        ForeignKeyConstraint(['site'], ['primary.sites.site']),
+        {'schema': 'primary'},
+    )
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    city: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sites'] = sa_relationship(back_populates='city_items')
+
+class sites_CountryMap(EntityBase, Base):
+    __tablename__ = 'sites_country'
+
+    site: Mapped[str] = mapped_column(String(255), primary_key=True)
+
+    __table_args__ = (
+        ForeignKeyConstraint(['site'], ['primary.sites.site']),
+        {'schema': 'primary'},
+    )
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    country: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sites'] = sa_relationship(back_populates='country_items')
+
+class sites_RegionMap(EntityBase, Base):
+    __tablename__ = 'sites_region'
+
+    site: Mapped[str] = mapped_column(String(255), primary_key=True)
+
+    __table_args__ = (
+        ForeignKeyConstraint(['site'], ['primary.sites.site']),
+        {'schema': 'primary'},
+    )
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    region: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sites'] = sa_relationship(back_populates='region_items')
+
+class sites_Ror_cityMap(EntityBase, Base):
+    __tablename__ = 'sites_ror_city'
+
+    site: Mapped[str] = mapped_column(String(255), primary_key=True)
+
+    __table_args__ = (
+        ForeignKeyConstraint(['site'], ['primary.sites.site']),
+        {'schema': 'primary'},
+    )
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    ror_city: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sites'] = sa_relationship(back_populates='ror_city_items')
+
+class sites_Ror_countryMap(EntityBase, Base):
+    __tablename__ = 'sites_ror_country'
+
+    site: Mapped[str] = mapped_column(String(255), primary_key=True)
+
+    __table_args__ = (
+        ForeignKeyConstraint(['site'], ['primary.sites.site']),
+        {'schema': 'primary'},
+    )
+    position: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    ror_country: Mapped[str] = mapped_column(String(255), primary_key=False, nullable=False)
+
+    parent: Mapped['Sites'] = sa_relationship(back_populates='ror_country_items')
 
 class Studies(EntityBase, Base):
     __tablename__ = 'studies'
@@ -1565,9 +1679,11 @@ class Studies(EntityBase, Base):
 
     __table_args__ = {'schema': 'primary'}
     biomarker_finding: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    carp: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     condition: Mapped[str] = mapped_column(String(255), nullable=False)
     condition_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     date_added: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    earp: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     end: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     enrollment: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     phase: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -1581,7 +1697,7 @@ class Studies(EntityBase, Base):
     study: Mapped[str] = mapped_column(String(255), nullable=False)
     study_arms: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     study_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
-    study_design: Mapped[Optional[Studies_Study_designEnum]] = mapped_column(hemonc_enum(Studies_Study_designEnum), nullable=True)
+    study_design: Mapped[Studies_Study_designEnum] = mapped_column(hemonc_enum(Studies_Study_designEnum), nullable=False)
     study_design_imputed: Mapped[bool] = mapped_column(Boolean, nullable=False)
     substudy: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     substudy_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
@@ -1656,6 +1772,7 @@ class StudyResults(EntityBase, Base):
         'arm_type': StudyResults_Arm_typeEnum,
         'comparator_code': StudyResults_Comparator_codeEnum,
         'endpoint_class': StudyResults_Endpoint_classEnum,
+        'endpoint_group': StudyResults_Endpoint_groupEnum,
         'endpoint_type': StudyResults_Endpoint_typeEnum,
         'intent': StudyResults_IntentEnum,
         'landmark_unit': StudyResults_Landmark_unitEnum,
@@ -1676,6 +1793,7 @@ class StudyResults(EntityBase, Base):
     efficacy: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     endpoint: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     endpoint_class: Mapped[Optional[StudyResults_Endpoint_classEnum]] = mapped_column(hemonc_enum(StudyResults_Endpoint_classEnum), nullable=True)
+    endpoint_group: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     endpoint_type: Mapped[Optional[StudyResults_Endpoint_typeEnum]] = mapped_column(hemonc_enum(StudyResults_Endpoint_typeEnum), nullable=True)
     error: Mapped[bool] = mapped_column(Boolean, nullable=False)
     est_ci: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -1683,6 +1801,7 @@ class StudyResults(EntityBase, Base):
     est_ub: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     estimate: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     intent: Mapped[StudyResults_IntentEnum] = mapped_column(hemonc_enum(StudyResults_IntentEnum), nullable=False)
+    landmark_event: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     landmark_num: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     landmark_unit: Mapped[Optional[StudyResults_Landmark_unitEnum]] = mapped_column(hemonc_enum(StudyResults_Landmark_unitEnum), nullable=True)
     metric: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -1699,7 +1818,7 @@ class StudyResults(EntityBase, Base):
     regimen_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     statistic: Mapped[Optional[StudyResults_StatisticEnum]] = mapped_column(hemonc_enum(StudyResults_StatisticEnum), nullable=True)
     study: Mapped[str] = mapped_column(String(255), nullable=False)
-    study_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    study_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     substudy: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     substudy_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     temp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -1894,7 +2013,7 @@ class Variants(EntityBase, Base):
     fullyspecified: Mapped[bool] = mapped_column(Boolean, nullable=False)
     portions: Mapped[int] = mapped_column(BigInteger, nullable=False)
     regimen: Mapped[str] = mapped_column(String(255), nullable=False)
-    regimen_cui: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    regimen_cui: Mapped[int] = mapped_column(BigInteger, nullable=False)
     routes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sigs: Mapped[int] = mapped_column(BigInteger, nullable=False)
     temp: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -1970,6 +2089,7 @@ __all__ = [
     'Regimens',
     'SigBranchTypes',
     'Sigs',
+    'Sites',
     'Studies',
     'StudyResults',
     'Units',
@@ -1977,6 +2097,7 @@ __all__ = [
     'Variantblob',
     'Variants',
     'affiliations_Affiliation_europmcMap',
+    'affiliations_Affiliation_hemoncMap',
     'affiliations_Affiliation_journalMap',
     'canonicaltriples_Class_1_provenanceMap',
     'canonicaltriples_Class_2_provenanceMap',
@@ -1986,7 +2107,12 @@ __all__ = [
     'conditions_Map_icdo3_morphMap',
     'conditions_Map_oncotreeMap',
     'conditions_Map_seerMap',
+    'conditions_Map_type_icd10cmMap',
+    'conditions_Map_type_icd9cmMap',
+    'conditions_Map_type_icdo3Map',
     'conditions_Map_type_icdo3_morphMap',
+    'conditions_Map_type_oncotreeMap',
+    'conditions_Map_type_seerMap',
     'contexts_ContextMap',
     'contexts_PhaseMap',
     'contexts_PhenotypeMap',
@@ -2002,39 +2128,32 @@ __all__ = [
     'hemonc_classes_Secondary_home_as_cuiMap',
     'hemonc_classes_Secondary_home_as_stringMap',
     'inclusions_Ref_typeMap',
-    'indications_Biomarker2Map',
-    'indications_Biomarker2_findingMap',
-    'indications_Biomarker2_typeMap',
-    'indications_Biomarker3Map',
-    'indications_Biomarker3_findingMap',
-    'indications_Biomarker3_typeMap',
-    'indications_Biomarker4Map',
-    'indications_Biomarker4_findingMap',
-    'indications_Biomarker4_typeMap',
     'indications_BiomarkerSlots',
-    'indications_Biomarker_typeMap',
+    'indications_Clinical_phenotypeMap',
     'indications_ContextMap',
-    'indications_DemographicsMap',
     'indications_Prior_therapy_negationMap',
     'indications_Prior_therapy_settingMap',
     'indications_RegimenLinks',
-    'indications_RegimenMap',
-    'indications_Regimen_cuiMap',
     'indications_Response_contingencyMap',
     'indications_Risk_stratificationMap',
     'persons_Condition_typesMap',
     'persons_ConditionsMap',
-    'persons_CountryMap',
     'persons_LocationMap',
     'persons_OrcidMap',
     'persons_SiteMap',
     'persons_Study_groupsMap',
     'persons_Study_sponsorsMap',
     'refs_TitleMap',
-    'sigs_SeqrelMap',
-    'sigs_SeqrelwhenMap',
-    'sigs_SeqrelwhenunitMap',
+    'sigs_Seq_relMap',
+    'sigs_Seq_rel_whatMap',
+    'sigs_Seq_rel_whenMap',
+    'sigs_Seq_rel_when_unitMap',
     'sigs_StudyMap',
+    'sites_CityMap',
+    'sites_CountryMap',
+    'sites_RegionMap',
+    'sites_Ror_cityMap',
+    'sites_Ror_countryMap',
     'studies_IntentMap',
     'studies_SponsorMap',
     'studies_Study_groupMap',

@@ -48,7 +48,7 @@ class IndicationRecord:
     component_cui: int | None
     component: str
     regulator: str
-    withdrawn: str
+    withdrawn: bool
     clinical_status: str | None
     stage: str | None
     biomarker: str | None
