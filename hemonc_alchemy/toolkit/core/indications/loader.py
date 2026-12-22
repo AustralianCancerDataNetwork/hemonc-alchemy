@@ -68,6 +68,16 @@ def _split(value: str | None) -> tuple[str, ...]:
     return tuple(part.strip() for part in text.split("|"))
 
 
+def _age(raw: Mapping[str, str | None]) -> str | None:
+    """Rebuild the age grammar from numeric bounds when no age group is given."""
+    lower, upper = raw.get("age_lb"), raw.get("age_ub")
+    if raw.get("age") is not None or lower is None:
+        return raw.get("age")
+    if upper is None or upper.casefold() == "nub":
+        return f"{lower}+"
+    return f"{lower} to {upper}"
+
+
 def _load_child_values(
     session, ids: tuple[int, ...]
 ) -> dict[tuple[int, str], list[str]]:
@@ -208,7 +218,7 @@ def load_indication_sources(
                 raw.get("stage"),
                 raw.get("status"),
                 raw.get("stage_or_status"),
-                raw.get("age"),
+                _age(raw),
                 raw.get("age_unit"),
                 raw.get("prior_therapy"),
                 raw.get("sex"),
