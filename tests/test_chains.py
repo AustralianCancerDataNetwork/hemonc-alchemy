@@ -122,11 +122,13 @@ def _write_indications(path):
     ]
     base = {
         "component": "Synthetic drug",
+        "component_cui": "1",
         "condition": "Synthetic condition",
         "regulator": "FDA",
         "accelerated": "FALSE",
         "first_in_class": "FALSE",
         "withdrawn": "FALSE",
+        "study_yn": "FALSE",
         "date_added": "2026-01-01",
     }
     columns = sorted(set(base).union(*(set(row) for row in examples)))
@@ -251,8 +253,8 @@ def test_canmed_chain_retains_order_and_numeric_raw(chain_engine, tmp_path):
     engine, resolved = chain_engine
     Base.metadata.create_all(engine)
     (tmp_path / "drugs.csv").write_text(
-        "drug,drug_cui,date_added,investigational,multiagent,canmed_major_class,canmed_major_class_cui\n"
-        "Synthetic,1,2026-01-01,FALSE,FALSE,B|A|B,2|TBA|2\n"
+        "drug,drug_cui,date_added,investigational,multiagent,class_type,main_class,ncit,sact,canmed_major_class,canmed_major_class_cui\n"
+        "Synthetic,1,2026-01-01,FALSE,FALSE,mechanistic,Test class,C1,TRUE,B|A|B,2|TBA|2\n"
     )
     with Session(engine) as session:
         load_all(session, Drugs, tmp_path, resolved=resolved)

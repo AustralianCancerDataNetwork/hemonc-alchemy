@@ -14,7 +14,7 @@ class PassthroughNormaliser:
         "with_field",
         "prior_biomarker",
         "accelerated",
-        "demographics",
+        "clinical_phenotype",
         "prior_therapy_setting",
         "prior_therapy_negation",
         "response_contingency",
@@ -27,7 +27,7 @@ class PassthroughNormaliser:
             if column == "accelerated":
                 raw = "true" if source.accelerated else None
             elif column in {
-                "demographics",
+                "clinical_phenotype",
                 "prior_therapy_setting",
                 "prior_therapy_negation",
                 "response_contingency",

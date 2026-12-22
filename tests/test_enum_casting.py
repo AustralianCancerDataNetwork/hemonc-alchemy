@@ -37,7 +37,7 @@ class TestEnumPolicy:
         for table, column in [
             ("canonicaltriples", "class_1"),
             ("drugs", "class_type"),
-            ("indications_biomarker2", "biomarker2"),
+            ("studies_intent", "intent"),
         ]:
             col = Base.metadata.tables[f"primary.{table}"].c[column]
             policy = conversion_policy()

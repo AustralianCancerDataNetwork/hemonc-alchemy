@@ -99,6 +99,10 @@ def _drug(session, drug_cui: int, name: str) -> Drugs:
         drug=name,
         investigational=False,
         multiagent=False,
+        class_type="mechanistic",
+        main_class="Test class",
+        ncit="C1",
+        sact="true",
         date_added=_D,
     )
     session.add(drug)
@@ -117,16 +121,15 @@ def _sig(
     **overrides,
 ) -> Sigs:
     timing_sequence = overrides.pop("timing_sequence", None)
-    cycle_length_lb = overrides.pop("cycle_length_lb", None)
-    cycle_length_ub = overrides.pop("cycle_length_ub", None)
-    cycle_length_unit = overrides.pop("cycle_length_unit", None)
+    cycle_length_lb = overrides.pop("cycle_length_lb", "NS")
+    cycle_length_ub = overrides.pop("cycle_length_ub", "NS")
+    cycle_length_unit = overrides.pop("cycle_length_unit", "NS")
     phase = overrides.pop("phase", None)
     phase_step = overrides.pop("phase_step", 1)
     class_field = overrides.pop("class_field", "iv intermittent canonical sig")
     component = overrides.pop("component", f"c{drug_cui}")
     assert not overrides
     sig = Sigs(
-        seqrelwhat="-",
         id=sig_id,
         variant_cui=variant_cui,
         component_cui=drug_cui,
@@ -147,6 +150,11 @@ def _sig(
         cycle_length_lb=cycle_length_lb,
         cycle_length_ub=cycle_length_ub,
         cycle_length_unit=cycle_length_unit,
+        doseminnum="NS",
+        dosemaxnum="NS",
+        doseunit="NS",
+        frequency="NS",
+        subcomponent="-",
         date_added=_D,
     )
     session.add(sig)
@@ -810,10 +818,10 @@ class TestRollout:
 
     def test_phase_step_gap_with_fallback_order_nulls_later_phase(self, session):
         variant = _variant(session, 122)
-        _drug(session, 1, "perioperative-drug")
+        _drug(session, 1, "neoadjuvant-drug")
         _drug(session, 2, "adjuvant-drug")
         for sig_id, drug_cui, phase, step in (
-            (1, 1, Sigs_PhaseEnum.PERIOPERATIVE, 1),
+            (1, 1, Sigs_PhaseEnum.NEOADJUVANT, 1),
             (2, 2, Sigs_PhaseEnum.ADJUVANT, 3),
         ):
             _sig(
@@ -833,9 +841,9 @@ class TestRollout:
         session.expire_all()
 
         frame = roll_out_variant(variant, decay_days=0)
-        perioperative = frame[frame["phase"] == Sigs_PhaseEnum.PERIOPERATIVE]
+        neoadjuvant = frame[frame["phase"] == Sigs_PhaseEnum.NEOADJUVANT]
         adjuvant = frame[frame["phase"] == Sigs_PhaseEnum.ADJUVANT]
-        assert set(perioperative["elapsed_day"]) == {0, 21}
+        assert set(neoadjuvant["elapsed_day"]) == {0, 21}
         assert adjuvant["elapsed_day"].isna().all()
         assert set(adjuvant["timing_status"]) == {
             "unresolved: phase_step gap before step 3 (no sigs for step 2)"
@@ -943,7 +951,7 @@ class TestRollout:
             route="INTRAVENOUS",
             alldays="1",
             timing_sequence="1,2",
-            cycle_length_lb=None,
+            cycle_length_lb="NS",
             cycle_length_ub="21",
             cycle_length_unit=Sigs_Cycle_length_unitEnum.DAY,
         )
@@ -954,13 +962,13 @@ class TestRollout:
         assert set(frame["timing_status"]) == {"resolved"}
 
     def test_phase_step_orders_every_label_the_same_way(self, session):
-        # PERIOPERATIVE's phase_step is real, not a placeholder -- it splits
-        # a pre-op block from a post-op one, same as any other label.
+        # NEOADJUVANT's phase_step is real, not a placeholder -- it orders
+        # blocks the same as any other label.
         variant = _variant(session, 123)
-        _drug(session, 1, "perioperative-drug")
+        _drug(session, 1, "neoadjuvant-drug")
         _drug(session, 2, "adjuvant-drug")
         for sig_id, drug_cui, phase, step in (
-            (1, 1, Sigs_PhaseEnum.PERIOPERATIVE, 4),
+            (1, 1, Sigs_PhaseEnum.NEOADJUVANT, 4),
             (2, 2, Sigs_PhaseEnum.ADJUVANT, 2),
         ):
             _sig(
@@ -981,11 +989,11 @@ class TestRollout:
 
         frame = roll_out_variant(variant, decay_days=0)
         adjuvant = frame[frame["phase"] == Sigs_PhaseEnum.ADJUVANT]
-        perioperative = frame[frame["phase"] == Sigs_PhaseEnum.PERIOPERATIVE]
+        neoadjuvant = frame[frame["phase"] == Sigs_PhaseEnum.NEOADJUVANT]
         assert adjuvant["elapsed_day"].iloc[0] == 0
         assert set(adjuvant["timing_status"]) == {"resolved"}
-        assert perioperative["elapsed_day"].isna().all()
-        assert set(perioperative["timing_status"]) == {
+        assert neoadjuvant["elapsed_day"].isna().all()
+        assert set(neoadjuvant["timing_status"]) == {
             "unresolved: phase_step gap before step 4 (no sigs for step 3)"
         }
 
@@ -1064,10 +1072,10 @@ class TestRollout:
         self, session
     ):
         variant = _variant(session, 116)
-        _drug(session, 1, "perioperative-drug")
+        _drug(session, 1, "neoadjuvant-drug")
         _drug(session, 2, "later-drug")
         for sig_id, drug_cui, cycles, phase, step in (
-            (1, 1, "1,(2)", Sigs_PhaseEnum.PERIOPERATIVE, 1),
+            (1, 1, "1,(2)", Sigs_PhaseEnum.NEOADJUVANT, 1),
             (2, 2, "1", Sigs_PhaseEnum.MAINTENANCE, 2),
         ):
             _sig(
@@ -1130,7 +1138,7 @@ class TestRollout:
 
     @pytest.mark.parametrize(
         ("length", "unit"),
-        [("21", None), ("NS", Sigs_Cycle_length_unitEnum.DAY)],
+        [("21", Sigs_Cycle_length_unitEnum.NS), ("NS", Sigs_Cycle_length_unitEnum.DAY)],
     )
     def test_indefinite_block_with_bad_cycle_length_is_unresolved(
         self, session, length, unit
@@ -1242,12 +1250,12 @@ class TestRollout:
         assert next_phase["elapsed_day"].isna().all()
         assert next_phase["phase_elapsed_day"].iloc[0] == 0
 
-    def test_perioperative_labeled_phases_chain_like_any_other(self, session):
+    def test_neoadjuvant_labeled_phases_chain_like_any_other(self, session):
         variant = _variant(session, 102)
-        _drug(session, 1, "perioperative-drug")
+        _drug(session, 1, "neoadjuvant-drug")
         _drug(session, 2, "adjuvant-drug")
         for sig_id, drug_cui, phase, step in (
-            (1, 1, Sigs_PhaseEnum.PERIOPERATIVE, 1),
+            (1, 1, Sigs_PhaseEnum.NEOADJUVANT, 1),
             (2, 2, Sigs_PhaseEnum.ADJUVANT, 2),
         ):
             _sig(
@@ -1273,10 +1281,10 @@ class TestRollout:
 
     def test_empty_rollout_keeps_prefixed_order_status(self, session):
         variant = _variant(session, 103)
-        _drug(session, 1, "perioperative-drug")
+        _drug(session, 1, "neoadjuvant-drug")
         _drug(session, 2, "adjuvant-drug")
         for sig_id, drug_cui, phase, step in (
-            (1, 1, Sigs_PhaseEnum.PERIOPERATIVE, 1),
+            (1, 1, Sigs_PhaseEnum.NEOADJUVANT, 1),
             (2, 2, Sigs_PhaseEnum.ADJUVANT, 1),
         ):
             _sig(

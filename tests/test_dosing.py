@@ -6,11 +6,11 @@ from datetime import UTC, datetime
 
 import pytest
 import sqlalchemy.orm as so
+from sig_fixtures import make_sig
 
 from hemonc_alchemy.config import create_default_hemonc_engine
 from hemonc_alchemy.model.base import Base
 from hemonc_alchemy.model.entities import (
-    Sigs,
     Variants,
     sigs_StudyMap,
 )
@@ -83,8 +83,7 @@ class TestDosingInstructions:
         variant = _variant(session, variant_cui=1)
         for sig_id in (1, 2):
             session.add(
-                Sigs(
-                    seqrelwhat="-",
+                make_sig(
                     id=sig_id,
                     variant_cui=1,
                     component_cui=10,
@@ -110,8 +109,7 @@ class TestDosingInstructions:
 
     def test_every_field_preserved_as_a_raw_source_string(self, session):
         variant = _variant(session, variant_cui=2)
-        sig = Sigs(
-            seqrelwhat="-",
+        sig = make_sig(
             id=10,
             variant_cui=2,
             component_cui=100,
@@ -178,7 +176,7 @@ class TestDosingInstructions:
         assert instruction.target_level_unit == Sigs_TargetlevelunitEnum.NG_ML
         assert instruction.route == Sigs_RouteEnum.INTRAVENOUS
         assert instruction.frequency == Sigs_FrequencyEnum.ONCE_PER_DAY
-        assert instruction.duration_min == "24"
+        assert instruction.duration_min == 24.0
         assert instruction.duration_max == "24"
         assert instruction.duration_unit == Sigs_DurationunitEnum.HOUR
         assert instruction.raw_all_days == "1,8,15"
@@ -191,10 +189,9 @@ class TestDosingInstructions:
         assert instruction.membership_provenance == MEMBERSHIP_PROVENANCE
         assert instruction.membership_provenance == "shared_by_variant_cui"
 
-    def test_missing_fields_are_null_not_guessed(self, session):
+    def test_missing_fields_are_not_guessed(self, session):
         variant = _variant(session, variant_cui=3)
-        sig = Sigs(
-            seqrelwhat="-",
+        sig = make_sig(
             id=20,
             variant_cui=3,
             component_cui=1,
@@ -207,8 +204,6 @@ class TestDosingInstructions:
             divided=False,
             phase_step=1,
             variant="v",
-            route=None,
-            alldays=None,
             date_added=_D,
         )
         session.add(sig)
@@ -216,9 +211,9 @@ class TestDosingInstructions:
         session.expire_all()
 
         instruction = dosing_instructions(variant)[0]
-        assert instruction.route is None
-        assert instruction.raw_all_days is None
-        assert instruction.dose_min is None
+        assert instruction.route == Sigs_RouteEnum.NS
+        assert instruction.raw_all_days == "NS"
+        assert instruction.dose_min == "NS"
         assert instruction.dose_cap is None
         assert instruction.notes == ()
         assert instruction.evidence_references == ()
@@ -227,8 +222,7 @@ class TestDosingInstructions:
         # P0-A20: source dose fields carry "NS", scientific notation and
         # comma-grouped numbers; none of that is this module's job to normalise.
         variant = _variant(session, variant_cui=4)
-        sig = Sigs(
-            seqrelwhat="-",
+        sig = make_sig(
             id=30,
             variant_cui=4,
             component_cui=1,
@@ -257,8 +251,7 @@ class TestDosingInstructions:
         # A malformed `alldays` must not stop a lossless dosing read -- this
         # module never calls `resolve_all_days`.
         variant = _variant(session, variant_cui=5)
-        sig = Sigs(
-            seqrelwhat="-",
+        sig = make_sig(
             id=40,
             variant_cui=5,
             component_cui=1,

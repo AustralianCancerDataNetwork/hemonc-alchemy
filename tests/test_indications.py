@@ -16,8 +16,8 @@ from hemonc_alchemy.config import create_default_hemonc_engine
 from hemonc_alchemy.model import (
     Indications,
     indications_BiomarkerSlots,
+    indications_Clinical_phenotypeMap,
     indications_ContextMap,
-    indications_DemographicsMap,
     indications_Prior_therapy_negationMap,
     indications_Prior_therapy_settingMap,
     indications_RegimenLinks,
@@ -331,7 +331,7 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
         indications_BiomarkerSlots.__table__,
         indications_RegimenLinks.__table__,
         indications_ContextMap.__table__,
-        indications_DemographicsMap.__table__,
+        indications_Clinical_phenotypeMap.__table__,
         indications_Prior_therapy_negationMap.__table__,
         indications_Prior_therapy_settingMap.__table__,
         indications_Response_contingencyMap.__table__,
@@ -345,11 +345,14 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
                 id=1,
                 accelerated=False,
                 component="Drug",
+                component_cui=1,
                 condition="Condition",
                 date_added=datetime(2026, 1, 1, tzinfo=UTC),
+                study_yn=False,
                 first_in_class=False,
                 regulator="FDA",
-                withdrawn="2025-01-01",
+                withdrawn=False,
+                withdrawn_reference_date=datetime(2025, 1, 1, tzinfo=UTC),
                 biomarker="ER",
                 biomarker_finding="negative",
             )
@@ -388,8 +391,8 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
             )
         )
         connection.execute(
-            indications_DemographicsMap.__table__.insert().values(
-                parent_id=1, position=1, demographics="adults"
+            indications_Clinical_phenotypeMap.__table__.insert().values(
+                parent_id=1, position=1, clinical_phenotype="adults"
             )
         )
         for table, column, value in (
@@ -423,7 +426,8 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
 
     assert len(calls) == 9
     assert indication.regimen_cuis == (77,)
-    assert not indication.withdrawn and indication.raw["withdrawn"] == "2025-01-01"
+    assert not indication.withdrawn
+    assert indication.raw["withdrawn_reference_date"].startswith("2025-01-01")
     biomarkers = [
         item for item in indication.criteria if isinstance(item, BiomarkerCriterion)
     ]
@@ -443,7 +447,7 @@ def test_sqlite_loader_reads_four_slots_and_regimen_links_in_fixed_queries():
         if isinstance(criterion, RawCriterion)
     }
     assert raw_criteria == {
-        "demographics": "adults",
+        "clinical_phenotype": "adults",
         "prior_therapy_setting": "adjuvant",
         "response_contingency": "progression",
         "risk_stratification": "high risk",

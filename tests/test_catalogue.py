@@ -28,7 +28,7 @@ TABLES = {
     "studies": "id INTEGER, study TEXT, condition_cui BIGINT, substudy TEXT, study_cui BIGINT, substudy_cui BIGINT, biomarker_finding TEXT",
     "variants_study": "parent_id INTEGER, study TEXT",
     "study_results": "study TEXT, context TEXT, study_cui BIGINT, substudy_cui BIGINT, condition_cui BIGINT, biomarker_finding TEXT",
-    "indications": "id INTEGER, condition_cui BIGINT, condition TEXT, component_cui BIGINT, component TEXT, regulator TEXT, withdrawn TEXT, status TEXT, stage TEXT, biomarker TEXT, prior_therapy TEXT",
+    "indications": "id INTEGER, condition_cui BIGINT, condition TEXT, component_cui BIGINT, component TEXT, regulator TEXT, withdrawn BOOLEAN, status TEXT, stage TEXT, biomarker TEXT, prior_therapy TEXT",
     "indications_regimen_links": "parent_id INTEGER, regimen_cui BIGINT, aligned BOOLEAN",
 }
 DATA = {
@@ -39,7 +39,7 @@ DATA = {
     "studies": "(1,'study-a',1,NULL,11,NULL,NULL),(2,'study-a',2,NULL,11,NULL,NULL),(3,'study-b',2,NULL,12,NULL,NULL),(4,'history-only',3,NULL,13,NULL,NULL)",
     "variants_study": "(1,'history-only'),(2,'study-a'),(3,'study-a'),(4,'study-b'),(6,'missing-study')",
     "study_results": "('study-a','adjuvant',11,NULL,2,NULL),('study-b','palliative',12,NULL,2,NULL)",
-    "indications": "(1,1,'Condition A',7,'Drug A','FDA','FALSE','Metastatic',NULL,NULL,NULL),(2,1,'Condition A',8,'Drug B','EMA','2020-01-01','Non-metastatic',NULL,NULL,NULL),(3,NULL,'Unmapped',9,'Drug C','FDA','TRUE',NULL,NULL,NULL,NULL),(4,99,'Missing condition',9,'Drug C','FDA','FALSE','Unresectable|metastatic',NULL,NULL,NULL)",
+    "indications": "(1,1,'Condition A',7,'Drug A','FDA',false,'RELAPSED',NULL,NULL,NULL),(2,1,'Condition A',8,'Drug B','EMA',true,'LOCALLY_RECURRENT',NULL,NULL,NULL),(3,NULL,'Unmapped',9,'Drug C','FDA',true,NULL,NULL,NULL,NULL),(4,99,'Missing condition',9,'Drug C','FDA',false,'RECURRENT',NULL,NULL,NULL)",
     "indications_regimen_links": "(1,10,true),(2,20,true),(4,999,true)",
 }
 
@@ -145,11 +145,11 @@ def test_component_and_context_match_same_variant(catalogue_session):
     assert list_regimens(catalogue_session, match).items[0].matching_variant_count == 1
 
 
-def test_regulatory_orphans_and_raw_withdrawal_survive(catalogue_session):
+def test_regulatory_orphans_and_withdrawal_survive(catalogue_session):
     page = list_indications(catalogue_session)
     assert page.total == 4
-    assert page.items[1].withdrawn == "2020-01-01"
-    assert page.items[0].clinical_status == "Metastatic"
+    assert page.items[1].withdrawn is True
+    assert page.items[0].clinical_status == "relapsed"
     assert (
         not page.items[2].condition_resolves and page.items[2].linked_regimen_count == 0
     )
@@ -166,17 +166,17 @@ def test_regulatory_orphans_and_raw_withdrawal_survive(catalogue_session):
     )
 
 
-def test_indication_status_matches_whole_terms(catalogue_session):
+def test_indication_status_matches_enum_values(catalogue_session):
     def ids(*statuses):
         spec = IndicationSpec(statuses=statuses)
         return [r.record_id for r in list_indications(catalogue_session, spec).items]
 
-    assert ids("metastatic") == [1, 4]
-    assert ids(" Non-Metastatic ") == [2]
-    assert ids("unresectable", "non-metastatic") == [2, 4]
-    assert ids("metast") == []
-    assert ids("%") == []
+    assert ids("relapsed") == [1]
+    assert ids(" Locally Recurrent ") == [2]
+    assert ids("recurrent", "locally recurrent") == [2, 4]
     assert ids("", " ") == [1, 2, 3, 4]
+    with pytest.raises(ValueError, match="Unknown status"):
+        ids("recurr")
 
 
 def test_pagination_global_orphans_empty_scope_and_literal_search(catalogue_session):

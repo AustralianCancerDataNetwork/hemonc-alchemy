@@ -60,7 +60,7 @@ class IndicationSpec:
     condition_cuis: tuple[int, ...] | None = None
     regimen_cuis: tuple[int, ...] | None = None
     regulators: tuple[str, ...] = ()
-    withdrawn_values: tuple[str, ...] = ()
+    withdrawn: bool | None = None
     statuses: tuple[str, ...] = ()
     q: str = ""
     indication_ids: tuple[int, ...] | None = None

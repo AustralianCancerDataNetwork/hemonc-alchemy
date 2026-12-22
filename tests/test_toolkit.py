@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 
 import pytest
 import sqlalchemy.orm as so
+from sig_fixtures import make_sig
 
 from hemonc_alchemy.config import create_default_hemonc_engine
 from hemonc_alchemy.model.base import Base
@@ -75,8 +76,7 @@ def _make_sig(
     class_field: str,
     component_role: str,
 ) -> Sigs:
-    sig = Sigs(
-        seqrelwhat="-",
+    sig = make_sig(
         id=component_cui,
         variant_cui=variant_cui,
         component_cui=component_cui,
@@ -228,6 +228,7 @@ def test_reverse_study_links_resolve_substudies_and_keep_linked_history(session)
         "date_added": datetime(2020, 1, 1, tzinfo=UTC),
         "reg_study": False,
         "sact": True,
+        "study_design": "non-randomized",
         "study_design_imputed": False,
         "unreg_study": True,
     }

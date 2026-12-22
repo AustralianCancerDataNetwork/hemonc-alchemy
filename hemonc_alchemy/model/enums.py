@@ -10,49 +10,52 @@ class Authors_RoleEnum(str, Enum):
     CO_TO_LAST_AUTHOR = 'co-last author'
 
 class Canonicaltriples_Class_1Enum(str, Enum):
-    REGIMEN = 'regimen'
-    PROCEDURE = 'procedure'
     ANY_CONCEPT = 'any concept'
+    AUTHOR = 'author'
     COMPONENT = 'component'
-    STUDY = 'study'
-    SUBSTUDY = 'substudy'
-    SYNTHETIC_REGIMEN = 'synthetic regimen'
-    REGIMEN_CLASS = 'regimen class'
-    REFERENCE = 'reference'
     COMPONENT_CLASS = 'component class'
     CONDITION = 'condition'
     CONTEXT = 'context'
+    PROCEDURE = 'procedure'
+    REFERENCE = 'reference'
+    REGIMEN = 'regimen'
+    REGIMEN_CLASS = 'regimen class'
     REGIMEN_STUB = 'regimen stub'
     REGIMEN_VARIANT = 'regimen variant'
+    SITE = 'site'
+    STUDY = 'study'
+    SUBSTUDY = 'substudy'
+    SYNTHETIC_REGIMEN = 'synthetic regimen'
 
 class Conditions_Age_focusEnum(str, Enum):
     UNDEFINED = 'undefined'
     PEDIATRIC = 'pediatric'
 
 class Conditions_Condition_typeEnum(str, Enum):
-    BREAST = 'breast'
     CLASSICAL_HEMATOLOGY = 'classical hematology'
-    CNS = 'cns'
-    DERMATOLOGIC = 'dermatologic'
-    ENDOCRINE = 'endocrine'
-    GASTROINTESTINAL = 'gastrointestinal'
-    GENITOURINARY = 'genitourinary'
-    GYNECOLOGIC = 'gynecologic'
-    HEAD_NECK = 'head & neck'
-    LYMPHOID = 'lymphoid'
-    MYELOID = 'myeloid'
-    NET = 'net'
     OTHER = 'other'
     OTHER_HEMATOLOGIC_NEOPLASM = 'other hematologic neoplasm'
+    LYMPHOID = 'lymphoid'
+    MYELOID = 'myeloid'
+    ENDOCRINE = 'endocrine'
+    THORACIC = 'thoracic'
+    SARCOMA = 'sarcoma'
+    GASTROINTESTINAL = 'gastrointestinal'
+    CNS = 'cns'
+    GENITOURINARY = 'genitourinary'
     OTHER_NEOPLASM = 'other neoplasm'
     OTHER_SOLID_NEOPLASM = 'other solid neoplasm'
+    DERMATOLOGIC = 'dermatologic'
+    BREAST = 'breast'
+    GYNECOLOGIC = 'gynecologic'
+    HEAD_NECK = 'head & neck'
     PLASMA_CELL = 'plasma cell'
-    SARCOMA = 'sarcoma'
-    THORACIC = 'thoracic'
+    NET = 'net'
 
 class Conditions_Map_type_icd10cmEnum(str, Enum):
-    TBD = 'tbd'
     EXACT = 'exact'
+    UP = 'up'
+    SIDEWAYS = 'sideways'
 
 class Conditions_Map_type_icd9cmEnum(str, Enum):
     EXACT = 'exact'
@@ -62,11 +65,8 @@ class Conditions_Map_type_icd9cmEnum(str, Enum):
     BLANK = '(blank)'
 
 class Conditions_Map_type_icdo3Enum(str, Enum):
+    UP = 'up'
     EXACT = 'exact'
-    DOWN_LESS_TO_TO_TO_MORE_GRANULAR = 'down (less-to-more granular)'
-    UP_MORE_TO_TO_TO_LESS_GRANULAR = 'up (more-to-less granular)'
-    SIDEWAYS_SEMANTIC_EQUIVALENCE_BUT_NOT_EXACT = 'sideways (semantic equivalence but not exact)'
-    BLANK = '(blank)'
 
 class Conditions_Map_type_icdo3_morphEnum(str, Enum):
     EXACT = 'exact'
@@ -77,9 +77,9 @@ class Conditions_Map_type_icdo3_morphEnum(str, Enum):
 
 class Conditions_Map_type_ncitEnum(str, Enum):
     EXACT = 'exact'
+    DOWN = 'down'
     UP = 'up'
     SIDEWAYS = 'sideways'
-    DOWN = 'down'
 
 class Conditions_Map_type_oncotreeEnum(str, Enum):
     UP = 'up'
@@ -94,8 +94,8 @@ class Conditions_Map_type_seerEnum(str, Enum):
     BLANK = '(blank)'
 
 class Conditions_Map_type_snomedEnum(str, Enum):
-    UP = 'up'
     EXACT = 'exact'
+    UP = 'up'
     DOWN = 'down'
 
 class Conditions_SectionEnum(str, Enum):
@@ -133,13 +133,14 @@ class Conditions_SectionEnum(str, Enum):
 
 class Contexts_IntentEnum(str, Enum):
     NON_TO_CURATIVE_INTENT = 'non-curative intent'
-    CURATIVE_INTENT = 'curative intent'
     UNSPECIFIED_INTENT = 'unspecified intent'
     NOT_APPLICABLE = 'not applicable'
+    CURATIVE_INTENT = 'curative intent'
     PREVENTIVE_INTENT = 'preventive intent'
 
 class Contexts_Risk_stratificationEnum(str, Enum):
     HIGH_TO_RISK = 'high-risk'
+    HIGHER_TO_RISK = 'higher-risk'
     INTERMEDIATE_TO_RISK = 'intermediate-risk'
     LOW_TO_RISK = 'low-risk'
     LOWER_TO_RISK = 'lower-risk'
@@ -148,11 +149,20 @@ class Contexts_Risk_stratificationEnum(str, Enum):
     VERY_HIGH_TO_RISK = 'very high-risk'
     UNSTRATIFIED_TO_RISK = 'unstratified-risk'
 
+class Drugs_AtcEnum(str, Enum):
+    ATC_VALUE_S = 'atc value(s)'
+    NO_KNOWN_ATC_CODE = 'no known atc code'
+
 class Drugs_Class_typeEnum(str, Enum):
     MECHANISTIC = 'mechanistic'
-    BIOCHEMICAL = 'biochemical'
     NONSPECIFIC = 'nonspecific'
+    BIOCHEMICAL = 'biochemical'
     FUNCTIONAL = 'functional'
+
+class Drugs_SactEnum(str, Enum):
+    TRUE = 'true'
+    FALSE = 'false'
+    UNVERIFIED = 'unverified'
 
 class Exclusions_Rev1Enum(str, Enum):
     JEREMY = 'jeremy'
@@ -219,9 +229,15 @@ class Inclusions_ReasonEnum(str, Enum):
     PHASE_3_CLASSICAL_HEMATOLOGY = 'phase 3 classical hematology'
     CLINICAL_PRACTICE_GUIDELINE = 'clinical practice guideline'
     PHASE_3_GVHD = 'phase 3 gvhd'
+    NON_TO_PHASE_3_WITH_UPDATE_IN_HIGH_TO_IMPACT_JOURNAL = 'non-phase 3 with update in high-impact journal'
+
+class Indications_AgeEnum(str, Enum):
+    ADULT = 'adult'
+    ANY = 'any'
+    PEDIATRIC = 'pediatric'
+    ADOLESCENT = 'adolescent'
 
 class Indications_Age_unitEnum(str, Enum):
-    UNSPECIFIED = 'unspecified'
     YEAR = 'year'
     MONTH = 'month'
 
@@ -233,6 +249,7 @@ class Indications_Biomarker2Enum(str, Enum):
     ALK = 'alk'
     CD19 = 'cd19'
     KRAS = 'kras'
+    RAS = 'ras'
     BCL2 = 'bcl2'
     PD_TO_L1 = 'pd-l1'
     CLDN18_2 = 'cldn18.2'
@@ -241,34 +258,47 @@ class Indications_Biomarker2_findingEnum(str, Enum):
     NEGATIVE = 'negative'
     POSITIVE = 'positive'
     WILD_TO_TYPE = 'wild-type'
-    NEGATIVE_ICH_0_1HC1_OR_IHC2_ISH_TO = 'negative (ich 0, 1hc1+ or ihc2+/ish-)'
-    CPS_AT_LEAST_5 = 'cps at least 5'
-    CPS_AT_LEAST_1 = 'cps at least 1'
+    NEGATIVE_IHC_0_IHC1_OR_IHC2_ISH_TO = 'negative (ihc 0, ihc1+ or ihc2+/ish-)'
+    CPS_GT_5 = 'cps >=5'
+    CPS_GT_1 = 'cps >=1'
     LOW_IHC_1_OR_IHC_2_ISH_TO_OR_ULTRALOW_IHC_0_WITH_MEMBRANE_ST = 'low (ihc 1+ or ihc 2+/ish-) or ultralow (ihc 0 with membrane staining)'
 
 class Indications_Biomarker2_typeEnum(str, Enum):
     PROTEIN = 'protein'
     GENE = 'gene'
+    GENE_FAMILY = 'gene family'
+
+class Indications_Biomarker3Enum(str, Enum):
+    KI_TO_67 = 'ki-67'
+    PIK3CA = 'pik3ca'
+    HER2 = 'her2'
+    EGFR = 'egfr'
+    ESR1 = 'esr1'
+    HR = 'hr'
+    ROS1 = 'ros1'
 
 class Indications_Biomarker3_findingEnum(str, Enum):
-    POSITIVE = 'positive'
+    GT_20 = '>20%'
+    MUTATED = 'mutated'
     NEGATIVE = 'negative'
-    HGVS_NOMENCLATURE = 'hgvs nomenclature'
-    MORE_TO_COME = '[more to come]'
+    WILD_TO_TYPE = 'wild-type'
+    POSITIVE = 'positive'
+    ACTIVATING_MUTATION = 'activating mutation'
 
 class Indications_Biomarker3_typeEnum(str, Enum):
-    GENE = 'gene'
     PROTEIN = 'protein'
+    GENE = 'gene'
+    PROTEIN_FAMILY = 'protein family'
 
 class Indications_Biomarker4Enum(str, Enum):
     PD_TO_L1 = 'pd-l1'
     ROS1 = 'ros1'
 
 class Indications_Biomarker4_findingEnum(str, Enum):
-    TIL_AT_LEAST_1 = 'til at least 1%'
+    TIL_GT_1 = 'til >=1%'
     POSITIVE = 'positive'
     WILD_TO_TYPE = 'wild-type'
-    CPS_AT_LEAST_10 = 'cps at least 10'
+    CPS_GT_10 = 'cps >=10%'
 
 class Indications_Biomarker4_typeEnum(str, Enum):
     PROTEIN = 'protein'
@@ -286,39 +316,94 @@ class Indications_Biomarker_typeEnum(str, Enum):
     PROTEIN = 'protein'
     CHROMOSOME = 'chromosome'
     TRACER = 'tracer'
+    GENE_FAMILY = 'gene family'
     VIRUS = 'virus'
 
+class Indications_Disease_durationEnum(str, Enum):
+    CHRONIC = 'chronic'
+    PERSISTENT = 'persistent'
+    GT_6_MONTHS = '>=6 months'
+    ACUTE = 'acute'
+
 class Indications_Exposure_phenotypeEnum(str, Enum):
-    CASTRATE_TO_RESISTANT = 'castrate-resistant'
-    CASTRATE_TO_SENSITIVE = 'castrate-sensitive'
+    APMR = 'apmr'
+    APMN_APMS = 'apmn/apms'
+    EGFR_TKI_TO_NA_VE = 'egfr tki-naïve'
     PLATINUM_TO_RESISTANT = 'platinum-resistant'
     PLATINUM_TO_SENSITIVE = 'platinum-sensitive'
-    RECURRENT = 'recurrent'
-    METASTATIC = 'metastatic'
+    RADIOACTIVE_IODINE_TO_REFRACTORY = 'radioactive iodine-refractory'
+    BCG_VACCINE_TO_NA_VE = 'bcg vaccine-naïve'
+    JAKI_TO_NA_VE = 'jaki-naïve'
+    INTERFERON_ALFA_TO_REFRACTORY = 'interferon alfa-refractory'
+    STEROID_TO_REFRACTORY = 'steroid-refractory'
+    ENDOCRINE_THERAPY_TO_NA_VE = 'endocrine therapy-naïve'
     CHEMOTHERAPY_TO_SENSITIVE = 'chemotherapy-sensitive'
+    BCG_VACCINE_TO_REFRACTORY = 'bcg vaccine-refractory'
+
+class Indications_GradeEnum(str, Enum):
+    LOW_TO_GRADE = 'low-grade'
+    WELL_TO_DIFFERENTIATED = 'well-differentiated'
+    MODERATELY_TO_DIFFERENTIATED = 'moderately-differentiated'
+    GRADE_1_TO_3A = 'grade 1 to 3a'
+    HIGH_TO_GRADE = 'high-grade'
+
+class Indications_Menopausal_statusEnum(str, Enum):
+    POSTMENOPAUSAL = 'postmenopausal'
+    PREMENOPAUSAL = 'premenopausal'
+    PERIMENOPAUSAL = 'perimenopausal'
 
 class Indications_NoteEnum(str, Enum):
-    NO_LINKED_CONDITION = 'no linked condition'
+    LIMITED_INFORMATION = 'limited information'
     TO_BE_DISSECTED = 'to be dissected'
     NO_MONTH_YEAR_INFORMATION = 'no month/year information'
 
+class Indications_Prior_therapy_negationEnum(str, Enum):
+    FALSE = 'false'
+    TRUE = 'true'
+    TRUE_AND_FALSE = 'true and false'
+    FALSE_AND_FALSE_AND_TRUE = 'false and false and true'
+
 class Indications_RegulatorEnum(str, Enum):
     FDA = 'fda'
-    PMDA = 'pmda'
     EMA = 'ema'
     HC = 'hc'
+    PMDA = 'pmda'
     MFDS = 'mfds'
     NMPA = 'nmpa'
+
+class Indications_ResectabilityEnum(str, Enum):
+    UNRESECTABLE = 'unresectable'
+    RESECTABLE = 'resectable'
 
 class Indications_SexEnum(str, Enum):
     MALE = 'male'
     FEMALE = 'female'
+
+class Indications_StatusEnum(str, Enum):
+    RECURRENT = 'recurrent'
+    REFRACTORY = 'refractory'
+    RELAPSED = 'relapsed'
+    PERSISTENT = 'persistent'
+    PROGRESSIVE = 'progressive'
+    FIRST_RELAPSE = 'first relapse'
+    CR1_WITH_MRD_GT_0_1 = 'cr1 with mrd >=0.1%'
+    CR2_WITH_MRD_GT_0_1 = 'cr2 with mrd >=0.1%'
+    LOCALLY_RECURRENT = 'locally recurrent'
+    CR1 = 'cr1'
+    RESISTANT = 'resistant'
+    LOCAL_RELAPSE = 'local relapse'
+    SECOND_OR_LATER_RELAPSE = 'second or later relapse'
+
+class Indications_Weight_unitEnum(str, Enum):
+    KG = 'kg'
+    BLANK = '(blank)'
 
 class Persons_GenderEnum(str, Enum):
     MAN = 'man'
     NOT_YET_DETERMINED = 'not yet determined'
     WOMAN = 'woman'
     COULD_NOT_BE_DETERMINED = 'could not be determined'
+    NONBINARY = 'nonbinary'
     UNKNOWN = 'unknown'
 
 class Persons_Hyphen_typeEnum(str, Enum):
@@ -333,18 +418,22 @@ class Persons_Vital_statusEnum(str, Enum):
 
 class Refs_Ref_typeEnum(str, Enum):
     BIOMARKER_ANALYSIS = 'biomarker analysis'
+    CLASSIFICATION = 'classification'
+    CORRELATIVE = 'correlative'
     GUIDELINE = 'guideline'
     HRQOL_ANALYSIS = 'hrqol analysis'
+    META_TO_ANALYSIS = 'meta-analysis'
     POOLED_HRQOL_ANALYSIS = 'pooled hrqol analysis'
-    POOLED_PRO_ANALYSIS = 'pooled pro analysis'
     POOLED_SUBGROUP_ANALYSIS = 'pooled subgroup analysis'
     POOLED_UPDATE = 'pooled update'
     POST_TO_HOC_ANALYSIS = 'post-hoc analysis'
     PRIMARY = 'primary'
-    PRO_ANALYSIS = 'pro analysis'
     PROPENSITY_SCORE_ANALYSIS = 'propensity score analysis'
     Q_TO_TWIST_ANALYSIS = 'q-twist analysis'
+    REGISTRY = 'registry'
+    RESPONSE_CRITERIA = 'response criteria'
     REVIEW = 'review'
+    RISK_STRATIFICATION = 'risk stratification'
     SAFETY_ANALYSIS = 'safety analysis'
     SUBGROUP_ANALYSIS = 'subgroup analysis'
     TOXICITY_ANALYSIS = 'toxicity analysis'
@@ -369,7 +458,7 @@ class Regimens_Highest_evidenceEnum(str, Enum):
     NON_TO_PHASE_3_RCT_REGISTRATIONAL = 'non-phase 3 rct (registrational)'
     EARLY_TO_STAGE_NON_TO_RANDOMIZED_TRIAL_REGISTRATIONAL = 'early-stage non-randomized trial (registrational)'
     NO_SUPPORTING_EVIDENCE = 'no supporting evidence'
-    EXPERT_OPINION = 'expert opinion'
+    UNSPECIFIED = 'unspecified'
     LATE_TO_STAGE_NON_TO_RANDOMIZED_TRIAL = 'late-stage non-randomized trial'
     LATE_TO_STAGE_NON_TO_RANDOMIZED_TRIAL_REGISTRATIONAL = 'late-stage non-randomized trial (registrational)'
 
@@ -411,18 +500,17 @@ class Sigs_DurationunitEnum(str, Enum):
     MINUTE = 'minute'
     DAY = 'day'
     HOUR = 'hour'
-    NS = 'ns'
     SECOND = 'second'
 
 class Sigs_FrequencyEnum(str, Enum):
     ONCE = 'once'
     ONCE_PER_DAY = 'once per day'
+    NS = 'ns'
     CONTINUOUS = 'continuous'
     EVERY_12_HOURS = 'every 12 hours'
     TWICE_PER_DAY = 'twice per day'
     THREE_TIMES_PER_DAY = 'three times per day'
     DAILY_NOS = 'daily nos'
-    NS = 'ns'
     FOUR_TIMES_PER_DAY = 'four times per day'
     EVERY_6_HOURS = 'every 6 hours'
     EVERY_4_HOURS = 'every 4 hours'
@@ -435,15 +523,15 @@ class Sigs_FrequencyEnum(str, Enum):
 class Sigs_PhaseEnum(str, Enum):
     INDUCTION = 'induction'
     CONSOLIDATION = 'consolidation'
-    PERIOPERATIVE = 'perioperative'
     NEOADJUVANT = 'neoadjuvant'
     ADJUVANT = 'adjuvant'
     MAINTENANCE = 'maintenance'
+    EARLY_INTENSIFICATION = 'early intensification'
+    LATE_INTENSIFICATION = 'late intensification'
     DEFINITIVE = 'definitive'
     PRE_TO_DEFINITIVE = 'pre-definitive'
     POST_TO_DEFINITIVE = 'post-definitive'
     CONCURRENT = 'concurrent'
-    LATE_INTENSIFICATION = 'late intensification'
     PRE_TO_PHASE = 'pre-phase'
     CONTINUATION = 'continuation'
     INTERIM_MAINTENANCE = 'interim maintenance'
@@ -451,16 +539,51 @@ class Sigs_PhaseEnum(str, Enum):
 class Sigs_RouteEnum(str, Enum):
     INTRAVENOUS = 'intravenous'
     ORAL = 'oral'
+    NS = 'ns'
     SUBCUTANEOUS = 'subcutaneous'
     INTRAMUSCULAR = 'intramuscular'
     INTRATHECAL = 'intrathecal'
-    NS = 'ns'
     TOPICAL = 'topical'
+    INTRA_TO_ARTERIAL = 'intra-arterial'
     BY_SCARIFICATION = 'by scarification'
     INTRAVESICAL = 'intravesical'
     INHALATION = 'inhalation'
     INTRACAVITARY = 'intracavitary'
-    INTRA_TO_ARTERIAL = 'intra-arterial'
+
+class Sigs_Seq_relEnum(str, Enum):
+    AFTER = 'after'
+    BEFORE = 'before'
+    HALFWAY_THROUGH = 'halfway through'
+    IMMEDIATELY_AFTER = 'immediately after'
+    IMMEDIATELY_BEFORE = 'immediately before'
+    NOT_WITH = 'not with'
+    WITH = 'with'
+    BLANK = '(blank)'
+
+class Sigs_Seq_rel_what_modifierEnum(str, Enum):
+    COMPLETION = 'completion'
+    LAST_DOSE = 'last dose'
+    FIRST_DOSE = 'first dose'
+    CYCLE_1 = 'cycle 1'
+    ON_DAY_2 = 'on day 2'
+    DAY_1 = 'day 1'
+    COMPLEX = 'complex'
+    START = 'start'
+    ON_DAY_WHEN_ELOTUZUMAB_IS_ADMINISTERED = 'on day when elotuzumab is administered'
+    DOSES_1_AND_2 = 'doses 1 and 2'
+    REPEAT_FOR_THOSE_AT_RISK_OF_TUMOR_LYSIS_OR_WITH_HISTORY_OF_R = 'repeat for those at risk of tumor lysis or with history of reaction'
+    DOSES_1_TO_3 = 'doses 1 to 3'
+    FIRST_2_INFUSIONS_ONLY = 'first 2 infusions only'
+    REDUCED_TO_LOWER_DOSES_IF_INITIAL_INFUSIONS_WELL_TO_TOLERATE = 'reduced to lower doses if initial infusions well-tolerated'
+    REDUCED_OR_OMITTED_IF_INITIAL_INFUSIONS_WELL_TO_TOLERATED = 'reduced or omitted if initial infusions well-tolerated'
+    INITIATION = 'initiation'
+
+class Sigs_Seq_rel_when_unitEnum(str, Enum):
+    MINUTE = 'minute'
+    HOUR = 'hour'
+    DAY = 'day'
+    WEEK = 'week'
+    BLANK = '(blank)'
 
 class Sigs_SequenceEnum(str, Enum):
     FOURTH = 'fourth'
@@ -468,7 +591,6 @@ class Sigs_SequenceEnum(str, Enum):
     SECOND = 'second'
     THIRD = 'third'
     LAST = 'last'
-    PRIOR_TO_INFUSIONS = 'prior to infusions'
 
 class Sigs_Step_numberEnum(str, Enum):
     I_1_OF_1_DEFAULT = '1 of 1 (default)'
@@ -503,15 +625,38 @@ class Sigs_TargetlevelunitEnum(str, Enum):
     MG = 'mg'
     APTT = 'aptt'
     MG_L = 'mg/l'
+    PERCENT = 'percent'
+
+class Sites_DesignationEnum(str, Enum):
+    NCI_TO_CCC = 'nci-ccc'
+    FLAGSHIP = 'flagship'
+    NATIONAL_CENTER = 'national center'
+    OECI_TO_CCC = 'oeci-ccc'
+    NCI_TO_CC = 'nci-cc'
+
+class Sites_Site_typeEnum(str, Enum):
+    NOT_APPLICABLE = 'not applicable'
+    AMC_TO_CANCER = 'amc - cancer'
+    AMC = 'amc'
+    PHARMACEUTICAL_INDUSTRY = 'pharmaceutical industry'
+    PLHA = 'plha'
+    GOVERNMENT = 'government'
+    UNIVERSITY = 'university'
+    COOPERATIVE_GROUP = 'cooperative group'
+    CP = 'cp'
+    AMC_TO_PEDIATRIC_HOSPITAL = 'amc - pediatric hospital'
+    NGO = 'ngo'
+    CRO = 'cro'
+    REFERENCE_LAB = 'reference lab'
+    SMO = 'smo'
 
 class Studies_IntentEnum(str, Enum):
     NOT_APPLICABLE = 'not applicable'
+    UNSPECIFIED_INTENT = 'unspecified intent'
     NON_TO_CURATIVE_INTENT = 'non-curative intent'
     CURATIVE_INTENT = 'curative intent'
-    UNSPECIFIED_INTENT = 'unspecified intent'
     MIXED_INTENT = 'mixed intent'
     PREVENTIVE_INTENT = 'preventive intent'
-    MIXED = 'mixed'
 
 class Studies_PhaseEnum(str, Enum):
     ADAPTIVELY_RANDOMIZED_PHASE_2 = 'adaptively randomized phase 2'
@@ -578,6 +723,7 @@ class Studies_RegistryEnum(str, Enum):
     JRCTS = 'jrcts'
     ANZCTR = 'anzctr'
     JAPANESE_CLINICAL_TRIALS_REGISTRY = 'japanese clinical trials registry'
+    HAREC_CLINICAL_TRIAL_REGISTRY = 'harec clinical trial registry'
     RPCEC = 'rpcec'
     NATIONAL_MEDICAL_RESEARCH_REGISTER_OF_MALAYSIA = 'national medical research register of malaysia'
 
@@ -594,12 +740,13 @@ class Studies_Sponsor_typeEnum(str, Enum):
 class Studies_Study_designEnum(str, Enum):
     NON_TO_RANDOMIZED = 'non-randomized'
     ESCALATION = 'escalation'
+    CBD = 'cbd'
     OUT_TO_OF_TO_CLASS_SWITCH = 'out-of-class switch'
     MIXED = 'mixed'
     IN_TO_CLASS_SWITCH = 'in-class switch'
-    CBD = 'cbd'
     DE_TO_ESCALATION = 'de-escalation'
     OTHER = 'other'
+    RESPONSE_TO_ADAPTED = 'response-adapted'
 
 class StudyResults_Arm_typeEnum(str, Enum):
     CONTROL = 'control'
@@ -616,17 +763,23 @@ class StudyResults_Comparator_codeEnum(str, Enum):
 class StudyResults_Endpoint_classEnum(str, Enum):
     TIME_TO_TO_TO_EVENT = 'time-to-event'
     RATE = 'rate'
-    LANDMARK = 'landmark'
     OTHER = 'other'
     COULD_NOT_BE_DETERMINED = 'could not be determined'
+    LANDMARK = 'landmark'
     PHARMACOLOGY = 'pharmacology'
     TIME_TO_TO_TO_MEDIAN_EVENT = 'time-to-median event'
 
+class StudyResults_Endpoint_groupEnum(str, Enum):
+    ITT = 'itt'
+    PER_PROTOCOL = 'per protocol'
+    SUBGROUP_WITH_DESCRIPTOR = 'subgroup (with descriptor)'
+    BLANK_TO_MORE_TO_BE_DEFINED = '(blank - more to be defined)'
+
 class StudyResults_Endpoint_typeEnum(str, Enum):
-    UNDESIGNATED = 'undesignated'
-    SECONDARY = 'secondary'
     PRIMARY = 'primary'
     CO_TO_PRIMARY = 'co-primary'
+    UNDESIGNATED = 'undesignated'
+    SECONDARY = 'secondary'
 
 class StudyResults_IntentEnum(str, Enum):
     NON_TO_CURATIVE_INTENT = 'non-curative intent'
@@ -638,17 +791,20 @@ class StudyResults_IntentEnum(str, Enum):
 class StudyResults_Landmark_unitEnum(str, Enum):
     YEARS = 'years'
     WEEKS = 'weeks'
-    MONTHS = 'months'
     DAYS = 'days'
+    MONTHS = 'months'
     CYCLES = 'cycles'
 
 class StudyResults_Metric_unitEnum(str, Enum):
     MONTHS = 'months'
-    RATE = 'rate'
     WEEKS = 'weeks'
+    RATE = 'rate'
     DAYS = 'days'
     YEARS = 'years'
-    NYR = 'nyr'
+    MO = 'mo'
+    D = 'd'
+    Y = 'y'
+    WK = 'wk'
 
 class StudyResults_P_valueEnum(str, Enum):
     I_0_01_TO_1_00_IN_0_01_INCREMENTS = '0.01 to 1.00 in 0.01 increments'
@@ -659,13 +815,15 @@ class StudyResults_P_valueEnum(str, Enum):
 class StudyResults_StatisticEnum(str, Enum):
     HR = 'hr'
     NOT_APPLICABLE = 'not applicable'
-    SHR = 'shr'
     AHR = 'ahr'
+    SHR = 'shr'
     RR = 'rr'
-    RMST = 'rmst:'
     OR = 'or'
+    RMST = 'rmst'
     AOR = 'aor'
-    RMST24 = 'rmst24:'
+    RMST24 = 'rmst24'
+    RMST_DIFFERENCE = 'rmst difference'
+    RMST_RATIO = 'rmst ratio'
 
 class VariantEligibility_SubtypeEnum(str, Enum):
     PLATELETS = 'platelets'
@@ -693,9 +851,9 @@ class VariantEligibility_UnitEnum(str, Enum):
 
 class Variantblob_BlockEnum(str, Enum):
     HEADER = 'header'
-    BODY_TOP = 'body.top'
+    BODY_TOP = 'body_top'
     BODY = 'body'
-    BODY_BOTTOM = 'body.bottom'
+    BODY_BOTTOM = 'body_bottom'
 
 class Variantblob_Chunk_typeEnum(str, Enum):
     STRING = 'string'
