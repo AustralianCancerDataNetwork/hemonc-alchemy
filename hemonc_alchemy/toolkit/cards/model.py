@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 
 from ..analytics.treatment.scheduling.diagnostics import (
@@ -17,6 +17,18 @@ Sources = Mapping[str, tuple["SourceRef", ...]]
 
 
 @dataclass(frozen=True)
+class LoadInfo:
+    """The snapshot load that built the database, as its bootstrap recorded it."""
+
+    loaded_at: datetime
+    alchemy_version: str
+    kb_version: str | None
+    kb_change_log_date: date | None
+    source_sha256: str
+    source_tables: int
+
+
+@dataclass(frozen=True)
 class ReleaseInfo:
     """The loaded KB build and, when a standardiser is given, its paired vocabulary."""
 
@@ -24,6 +36,7 @@ class ReleaseInfo:
     kb_latest_date_added: date | None
     vocabulary_version: str | None = None
     vocabulary_date: date | None = None
+    load: LoadInfo | None = None
 
 
 @dataclass(frozen=True)

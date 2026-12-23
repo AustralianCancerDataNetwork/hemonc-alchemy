@@ -1,5 +1,7 @@
 # HemOnc Alchemy
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25562989.svg)](https://doi.org/10.5281/zenodo.25562989)
+
 HemOnc Alchemy turns an imported [HemOnc.org](https://hemonc.org) terminology database into typed SQLAlchemy models and composable Python queries.
 
 The package sits between source data and an analysis or application:
@@ -68,6 +70,10 @@ hemonc_alchemy/
 ```
 
 Model generation and source loading are maintainer operations. See [Regenerating the model](docs/maintainers/regeneration.md) before changing generated files.
+
+## Citation
+
+If you use hemonc-alchemy, please cite it using the metadata in [`CITATION.cff`](CITATION.cff). GitHub's **Cite this repository** button gives the citation in APA and BibTeX formats. Releases are archived on Zenodo: [10.5281/zenodo.25562989](https://doi.org/10.5281/zenodo.25562989) refers to all versions, and each archived release also has its own DOI. Please also cite the HemOnc knowledge base, as described under [Licence and attribution](#licence-and-attribution).
 
 ## Licence and attribution
 

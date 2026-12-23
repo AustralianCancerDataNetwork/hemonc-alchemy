@@ -17,6 +17,7 @@ from hemonc_alchemy.model.entities import (
     HemoncClasses,
     hemonc_classes_Secondary_home_as_stringMap,
 )
+from hemonc_alchemy.toolkit.cards import load_record
 
 
 def main(argv=None) -> int:
@@ -61,8 +62,8 @@ def main(argv=None) -> int:
             schema = engine.get_execution_options()["schema_translate_map"]["primary"]
             expected = {table.name for table in Base.metadata.tables.values()}
             assert (
-                len(expected) == 89
-            )  # 22 source tables, 64 collection maps and 3 chain tables.
+                len(expected) == 90
+            )  # 22 source tables, 64 collection maps, 3 chain tables and the load record.
             assert expected <= set(sa.inspect(engine).get_table_names(schema=schema))
             with Session(engine) as session:
                 rows = session.execute(
@@ -79,10 +80,11 @@ def main(argv=None) -> int:
                     ("Registry", "studies$registry"),
                     ("Registry", "studies$trial"),
                 }
+                assert load_record(session).source_tables == 1
         finally:
             engine.dispose()
     print(
-        f"PASS: installed wheel, {args.backend}, all {len(expected)} tables, import/rebuild and child linkage"
+        f"PASS: installed wheel, {args.backend}, all {len(expected)} tables, import/rebuild, child linkage and load record"
     )
     return 0
 
