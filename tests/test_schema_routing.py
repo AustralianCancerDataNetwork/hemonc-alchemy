@@ -78,8 +78,8 @@ def schema_target(request):
 
 
 def test_all_generated_tables_and_enums_use_the_primary_role():
-    # 22 source tables, 64 compatibility maps, and three authored chain tables.
-    assert len(Base.metadata.tables) == 89
+    # 22 source tables, 64 compatibility maps, three authored chain tables and the load record.
+    assert len(Base.metadata.tables) == 90
     assert {table.schema for table in Base.metadata.tables.values()} == {"primary"}
     for table in Base.metadata.tables.values():
         for column in table.c:

@@ -139,4 +139,22 @@ The default operation creates all generated tables and loads the source files pr
 
 For an existing **disposable target**, explicitly pass `--rebuild`. This drops generated HemOnc tables and recognized `_staging_<hemonc_table>` objects only in the configured HemOnc schema, then recreates the metadata before importing. It retains unrelated tables, unrelated staging objects, and OMOP vocabulary tables. It does not drop the schema or use cascading drops. External foreign keys referencing HemOnc can therefore block a rebuild. Selecting `--table` limits imported files, not the set of tables reset by `--rebuild`.
 
-Rebuilds destroy the selected target's HemOnc data. Use only a disposable development target and stop other DuckDB processes using the file first. Each entity can commit before later entities or children fail; retry a partial snapshot with an explicit rebuild after fixing the failure. Programmatic callers can use `bootstrap_database(resolved, data_dir, rebuild=False, table_names=None)` from `hemonc_alchemy.bootstrap` and receive per-entity count dictionaries.
+Rebuilds destroy the selected target's HemOnc data. Use only a disposable development target and stop other DuckDB processes using the file first. Each entity can commit before later entities or children fail; retry a partial snapshot with an explicit rebuild after fixing the failure. Programmatic callers can use `bootstrap_database(resolved, data_dir, rebuild=False, table_names=None, kb_version=None)` from `hemonc_alchemy.bootstrap` and receive per-entity count dictionaries.
+
+### Load record
+
+Each bootstrap writes one row to the `load_record` table describing what it loaded:
+
+| Column | Value |
+|---|---|
+| `kb_version` | The HemOncKB Dataverse version, from `--kb-version` or `HEMONC_KB_VERSION`; the snapshot itself does not carry it |
+| `kb_change_log_date` | The newest entry in the snapshot's `change_log.xlsx`, when `openpyxl` (the `author` extra) is installed |
+| `source_sha256` | A hash over every loaded source file, so two loads of the same files match |
+| `source_tables` | How many source tables were loaded |
+| `alchemy_version`, `loaded_at` | The hemonc-alchemy version that ran the load, and when (UTC) |
+
+```bash
+uv run python -m hemonc_alchemy.bootstrap --data-dir data/Tables --rebuild --kb-version 55.0
+```
+
+Read it with `load_record(session)` from `hemonc_alchemy.toolkit.cards`, which returns `None` for a database built before the table existed. Card `release` values carry it as `release.load`.

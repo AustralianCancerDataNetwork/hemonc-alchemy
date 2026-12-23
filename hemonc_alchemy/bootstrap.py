@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
+from datetime import UTC, date, datetime
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, cast
 
@@ -14,6 +17,7 @@ from sqlalchemy.orm import Session
 from .config import create_hemonc_engine, get_hemonc_context
 from .model import entities
 from .model.base import Base, concrete_entities
+from .model.load_record import LoadRecord
 from .naming import resolve_source_csv
 from .toolkit.loading import load_all
 
@@ -68,12 +72,59 @@ def _prepare_target(engine: sa.Engine, *, rebuild: bool) -> None:
     Base.metadata.create_all(engine)
 
 
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _sources_sha256(data_dir: Path, models: list[Any]) -> str:
+    """Hash every loaded source file, so two loads of the same files match."""
+    lines = []
+    for model in models:
+        path, _ = resolve_source_csv(data_dir, model.__tablename__)
+        lines.append(f"{model.__tablename__}\t{_file_sha256(path)}\n")
+    return hashlib.sha256("".join(sorted(lines)).encode()).hexdigest()
+
+
+def _change_log_date(data_dir: Path) -> date | None:
+    """The newest entry in the snapshot's change log, when openpyxl can read it."""
+    path = data_dir / "change_log.xlsx"
+    try:
+        import openpyxl
+    except ImportError:
+        return None
+    if not path.is_file():
+        return None
+    workbook = openpyxl.load_workbook(path, read_only=True)
+    try:
+        dates = [
+            row[0]
+            for row in workbook.worksheets[0].iter_rows(min_row=2, values_only=True)
+            if row and isinstance(row[0], date)
+        ]
+    finally:
+        workbook.close()
+    newest = max(dates, default=None)
+    return newest.date() if isinstance(newest, datetime) else newest
+
+
+def _alchemy_version() -> str:
+    try:
+        return version("hemonc-alchemy")
+    except PackageNotFoundError:
+        return "unknown"
+
+
 def bootstrap_database(
     resolved: ResolvedDatabase,
     data_dir: Path,
     *,
     rebuild: bool = False,
     table_names: list[str] | None = None,
+    kb_version: str | None = None,
 ) -> dict[str, dict[str, int]]:
     """Load available sources; an explicit rebuild resets only HemOnc tables.
 
@@ -96,6 +147,18 @@ def bootstrap_database(
                     staging_schema_tag="primary",
                 )
                 session.commit()
+            session.merge(
+                LoadRecord(
+                    id=1,
+                    loaded_at=datetime.now(UTC).replace(tzinfo=None),
+                    alchemy_version=_alchemy_version(),
+                    kb_version=kb_version,
+                    kb_change_log_date=_change_log_date(data_dir),
+                    source_sha256=_sources_sha256(data_dir, models),
+                    source_tables=len(models),
+                )
+            )
+            session.commit()
         return counts
     finally:
         engine.dispose()
@@ -119,11 +182,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Reset HemOnc tables in the selected disposable target",
     )
+    parser.add_argument(
+        "--kb-version",
+        default=os.getenv("HEMONC_KB_VERSION"),
+        help="HemOncKB Dataverse version of the snapshot, such as 55.0",
+    )
     args = parser.parse_args(argv)
     _, resolved = get_hemonc_context()
     print(f"HemOnc target: {resolved.name}")
     counts = bootstrap_database(
-        resolved, args.data_dir, rebuild=args.rebuild, table_names=args.tables
+        resolved,
+        args.data_dir,
+        rebuild=args.rebuild,
+        table_names=args.tables,
+        kb_version=args.kb_version,
     )
     for name, totals in counts.items():
         print(name, totals)

@@ -230,3 +230,51 @@ def test_postgres_ci_config_resolves_runtime_and_test_roles():
     package = resolver.resolve_package_config(HemOncAlchemyConfig)
     assert not resolver.resolve_database(package.hemonc_db).connection.test_only
     assert resolver.resolve_database(package.test_hemonc_db).connection.test_only
+
+
+def test_bootstrap_records_the_snapshot_it_loaded(target, extract):
+    from sqlalchemy.orm import Session
+
+    from hemonc_alchemy.model import LoadRecord
+    from hemonc_alchemy.toolkit.cards import load_record
+
+    bootstrap.bootstrap_database(target, extract, kb_version="55.0")
+    engine = create_hemonc_engine(target)
+    try:
+        with Session(engine) as session:
+            first = load_record(session)
+        assert first.kb_version == "55.0"
+        assert first.source_tables == 2
+        assert len(first.source_sha256) == 64
+        assert first.alchemy_version
+        load_record.cache_clear()
+
+        (extract / "units.csv").write_text(
+            (extract / "units.csv").read_text()
+            + "g,mass,2,2020-01-01,TRUE,FALSE,FALSE\n"
+        )
+        bootstrap.bootstrap_database(target, extract, rebuild=True)
+        with Session(engine) as session:
+            assert (
+                session.scalar(sa.select(sa.func.count()).select_from(LoadRecord)) == 1
+            )
+            second = load_record(session)
+        assert second.kb_version is None
+        assert second.source_sha256 != first.source_sha256
+    finally:
+        load_record.cache_clear()
+        engine.dispose()
+
+
+def test_a_database_without_a_load_record_reports_none(target):
+    from sqlalchemy.orm import Session
+
+    from hemonc_alchemy.toolkit.cards import load_record
+
+    engine = create_hemonc_engine(target)
+    try:
+        with Session(engine) as session:
+            assert load_record(session) is None
+    finally:
+        load_record.cache_clear()
+        engine.dispose()

@@ -24,6 +24,7 @@ from .model import (
     EvidenceResult,
     EvidenceStudy,
     IndicationCard,
+    LoadInfo,
     MappingAuthority,
     NamedRef,
     RegimenCard,
@@ -46,7 +47,7 @@ from .model import (
     VariantSummary,
 )
 from .regimen import regimen_card
-from .release import release_info
+from .release import load_record, release_info
 from .standardiser import (
     NO_STANDARDISER,
     Standardiser,
@@ -71,6 +72,7 @@ __all__ = [
     "EvidenceResult",
     "EvidenceStudy",
     "IndicationCard",
+    "LoadInfo",
     "MappingAuthority",
     "NamedRef",
     "RegimenCard",
@@ -96,6 +98,7 @@ __all__ = [
     "evidence_card",
     "indication_card",
     "is_withdrawn",
+    "load_record",
     "regimen_card",
     "release_info",
     "variant_card",
