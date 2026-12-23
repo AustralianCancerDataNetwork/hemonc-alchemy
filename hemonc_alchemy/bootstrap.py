@@ -85,6 +85,10 @@ def _sources_sha256(data_dir: Path, models: list[Any]) -> str:
     lines = []
     for model in models:
         path, _ = resolve_source_csv(data_dir, model.__tablename__)
+        if path is None:
+            raise FileNotFoundError(
+                f"No source CSV for {model.__tablename__} under {data_dir}"
+            )
         lines.append(f"{model.__tablename__}\t{_file_sha256(path)}\n")
     return hashlib.sha256("".join(sorted(lines)).encode()).hexdigest()
 
