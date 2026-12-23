@@ -840,6 +840,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Bootstrap the development database">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#load-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load record
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1589,6 +1606,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Bootstrap the development database">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#load-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load record
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1776,7 +1810,42 @@
 <p>Bootstrap resolves the active <code>hemonc_db</code> with <code>get_hemonc_context()</code>, uses <code>create_hemonc_engine()</code>, and passes the resolved target and <code>primary</code> staging role through to <code>load_all()</code>. It does not read <code>DATABASE_URL</code>. <code>.devcontainer/bootstrap.py</code> is a thin wrapper for the same entry point.</p>
 <p>The default operation creates all generated tables and loads the source files present. It refuses a target already containing any HemOnc table. Repeat <code>--table</code>, for example <code>--table units --table hemonc_classes</code>, to select source tables explicitly. Unknown, missing selected, ambiguous, or entirely absent source files fail before opening the engine or rebuilding anything.</p>
 <p>For an existing <strong>disposable target</strong>, explicitly pass <code>--rebuild</code>. This drops generated HemOnc tables and recognized <code>_staging_&lt;hemonc_table&gt;</code> objects only in the configured HemOnc schema, then recreates the metadata before importing. It retains unrelated tables, unrelated staging objects, and OMOP vocabulary tables. It does not drop the schema or use cascading drops. External foreign keys referencing HemOnc can therefore block a rebuild. Selecting <code>--table</code> limits imported files, not the set of tables reset by <code>--rebuild</code>.</p>
-<p>Rebuilds destroy the selected target's HemOnc data. Use only a disposable development target and stop other DuckDB processes using the file first. Each entity can commit before later entities or children fail; retry a partial snapshot with an explicit rebuild after fixing the failure. Programmatic callers can use <code>bootstrap_database(resolved, data_dir, rebuild=False, table_names=None)</code> from <code>hemonc_alchemy.bootstrap</code> and receive per-entity count dictionaries.</p>
+<p>Rebuilds destroy the selected target's HemOnc data. Use only a disposable development target and stop other DuckDB processes using the file first. Each entity can commit before later entities or children fail; retry a partial snapshot with an explicit rebuild after fixing the failure. Programmatic callers can use <code>bootstrap_database(resolved, data_dir, rebuild=False, table_names=None, kb_version=None)</code> from <code>hemonc_alchemy.bootstrap</code> and receive per-entity count dictionaries.</p>
+<h3 id="load-record">Load record<a class="headerlink" href="#load-record" title="Permanent link">&para;</a></h3>
+<p>Each bootstrap writes one row to the <code>load_record</code> table describing what it loaded:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb_version</code></td>
+<td>The HemOncKB Dataverse version, from <code>--kb-version</code> or <code>HEMONC_KB_VERSION</code>; the snapshot itself does not carry it</td>
+</tr>
+<tr>
+<td><code>kb_change_log_date</code></td>
+<td>The newest entry in the snapshot's <code>change_log.xlsx</code>, when <code>openpyxl</code> (the <code>author</code> extra) is installed</td>
+</tr>
+<tr>
+<td><code>source_sha256</code></td>
+<td>A hash over every loaded source file, so two loads of the same files match</td>
+</tr>
+<tr>
+<td><code>source_tables</code></td>
+<td>How many source tables were loaded</td>
+</tr>
+<tr>
+<td><code>alchemy_version</code>, <code>loaded_at</code></td>
+<td>The hemonc-alchemy version that ran the load, and when (UTC)</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>hemonc_alchemy.bootstrap<span class="w"> </span>--data-dir<span class="w"> </span>data/Tables<span class="w"> </span>--rebuild<span class="w"> </span>--kb-version<span class="w"> </span><span class="m">55</span>.0
+</code></pre></div>
+<p>Read it with <code>load_record(session)</code> from <code>hemonc_alchemy.toolkit.cards</code>, which returns <code>None</code> for a database built before the table existed. Card <code>release</code> values carry it as <code>release.load</code>.</p>
 
 
 
